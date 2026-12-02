@@ -4,11 +4,22 @@
     "applicationId":  "com.tornado.videoeditor",
     "version":  "0.1.0",
     "versionCode":  1,
-    "builtAt":  "2026-12-02T07:36:57.9826730Z",
+    "builtAt":  "2026-12-02T10:22:17.003Z",
     "artifacts":  [
                       "app-debug.apk",
-                      "app-release-unsigned.apk"
+                      "app-release-unsigned.apk",
+                      "app-release.apk"
                   ],
-    "signed":  false,
-    "note":  "Release APK is unsigned. Debug APK is for emulator/device testing only."
+    "signed":  true,
+    "signedArtifacts":  [
+                            "app-release.apk"
+                        ],
+    "unsignedArtifacts":  [
+                              "app-release-unsigned.apk"
+                          ],
+    "debugArtifacts":  [
+                           "app-debug.apk"
+                       ],
+    "signingCertificateSha256":  "b8bf5ea7a39e1ea0cab2c55d30ba8bbfa2ad0e86bbd83e2fb2b6a27c3f0870b2",
+    "note":  "app-release.apk is the verified, signed production release. app-release-unsigned.apk is unsigned; app-debug.apk is for testing only."
 }

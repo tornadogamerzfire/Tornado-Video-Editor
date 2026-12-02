@@ -20,6 +20,12 @@ For Cloudflare Pages, set the root directory to `Website`, the build command to
 `npm run build`, the output directory to `dist`, and use Node.js 22.12 or newer.
 The Vite build emits the stylesheet, JavaScript bundle, and Tornado mark into
 `dist/`; Cloudflare Pages serves React Router paths through its SPA fallback.
+The signed Android download is served from
+`public/apk/tornado-video-editor.apk` at
+`/apk/tornado-video-editor.apk`. The `public/_headers` file sets the APK MIME
+type, attachment filename, and `nosniff` header; Vite copies both into `dist/`.
+Pages serves this existing static asset instead of the SPA fallback. Verify the
+deployed URL returns the APK binary before publishing its Supabase release.
 
 ## Environment variables
 

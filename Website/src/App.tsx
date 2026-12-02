@@ -13,6 +13,7 @@ import Privacy from '@/pages/Privacy';
 import Terms from '@/pages/Terms';
 import Support from '@/pages/Support';
 import SignIn from '@/pages/SignIn';
+import AdminLogin from '@/pages/AdminLogin';
 import SignUp from '@/pages/SignUp';
 import ForgotPassword from '@/pages/ForgotPassword';
 import AuthConfirm from '@/pages/AuthConfirm';
@@ -46,7 +47,7 @@ const AccountProtected = requireAuth(Account);
 function AdminGate({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
   if (loading) return <div>Loading admin…</div>;
-  if (!isAuthenticated) return <Navigate to="/sign-in" replace />;
+  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
   return <>{children}</>;
 }
 
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/support" element={<Support />} />
         <Route path="/sign-in" element={<SignIn />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/sign-up" element={<SignUp />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/auth/confirm" element={<AuthConfirm />} />

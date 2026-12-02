@@ -25,6 +25,7 @@ export default function Layout({ children }: LayoutProps) {
             <Link to="/terms">Terms</Link>
             <Link to="/docs">Documentation</Link>
             <Link to="/support">Support</Link>
+            <Link to="/admin/login">Admin Login</Link>
           </nav>
           <small>&copy; {new Date().getFullYear()} Tornado Video Editor</small>
         </footer>

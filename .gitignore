@@ -47,6 +47,7 @@ Thumbs.db
 
 # Android
 local.properties
+/Android Application/signing.properties
 *.keystore
 *.jks
 *.pk8

@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useEffect, useState } from 'react';
 import { fetchAdminStats } from '@/admin/adminApi';
@@ -11,7 +11,7 @@ export default function AdminLayout({ children }: { children?: React.ReactNode }
 
   useEffect(() => {
     if (!isAuthenticated) {
-      navigate('/sign-in', { replace: true });
+      navigate('/admin/login', { replace: true });
       return;
     }
     // The dashboard Edge Function checks the authenticated user against
@@ -29,7 +29,7 @@ export default function AdminLayout({ children }: { children?: React.ReactNode }
   }, [isAuthenticated, navigate]);
 
   if (loading) return <div className="admin-loading">Loading admin…</div>;
-  if (!isAuthenticated) return <div className="admin-unauthorized">Please sign in.</div>;
+  if (!isAuthenticated) return <div className="admin-unauthorized"><Link to="/admin/login">Admin Login</Link></div>;
   // Do not render the admin navigation or child routes until the server-side
   // authorization check has completed. This avoids flashing admin UI to a
   // signed-in non-administrator; every action is still denied server-side.
@@ -39,6 +39,7 @@ export default function AdminLayout({ children }: { children?: React.ReactNode }
       <div className="admin-unauthorized">
         <h2>Administrator access required</h2>
         <p>{adminError}</p>
+        <Link to="/" className="button button-ghost">Return to Website</Link>
       </div>
     );
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AdminReleases from '@/admin/AdminReleases';
-import { fetchReleases, publishRelease } from '@/admin/adminApi';
+import { fetchReleases, publishRelease, updateRelease } from '@/admin/adminApi';
 
 vi.mock('@/admin/adminApi', () => ({
   fetchReleases: vi.fn(),
@@ -12,11 +12,13 @@ vi.mock('@/admin/adminApi', () => ({
 
 const mockedFetchReleases = vi.mocked(fetchReleases);
 const mockedPublishRelease = vi.mocked(publishRelease);
+const mockedUpdateRelease = vi.mocked(updateRelease);
 
 describe('AdminReleases', () => {
   beforeEach(() => {
     mockedFetchReleases.mockReset();
     mockedPublishRelease.mockReset();
+    mockedUpdateRelease.mockReset();
   });
 
   it('prevents publishing an incomplete release record', async () => {
@@ -45,5 +47,64 @@ describe('AdminReleases', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/requires a direct HTTPS \.apk URL/i);
     expect(mockedPublishRelease).not.toHaveBeenCalled();
+  });
+
+  it('allows an administrator to edit the existing supported release metadata', async () => {
+    const user = userEvent.setup();
+    mockedFetchReleases.mockResolvedValue({
+      data: [{
+        id: 'release-1',
+        platform: 'android',
+        version: '0.1.0',
+        status: 'draft',
+        release_notes: 'Initial notes',
+        download_url: 'https://example.test/app.apk',
+        file_size_bytes: 8398489,
+        checksum_sha256: 'c'.repeat(64),
+        min_supported_version: null,
+        published_at: null,
+      }],
+      error: null,
+    });
+    mockedUpdateRelease.mockResolvedValue({});
+
+    render(<AdminReleases />);
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.clear(screen.getByLabelText('Release notes (optional)'));
+    await user.type(screen.getByLabelText('Release notes (optional)'), 'Verified release notes');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(mockedUpdateRelease).toHaveBeenCalledWith('release-1', expect.objectContaining({
+      platform: 'android',
+      version: '0.1.0',
+      release_notes: 'Verified release notes',
+      download_url: 'https://example.test/app.apk',
+      file_size_bytes: 8398489,
+      checksum_sha256: 'c'.repeat(64),
+    }));
+  });
+
+  it('creates a publish-ready release with the verified APK metadata after explicit confirmation', async () => {
+    const user = userEvent.setup();
+    mockedFetchReleases.mockResolvedValue({ data: [], error: null });
+    mockedPublishRelease.mockResolvedValue({});
+
+    render(<AdminReleases />);
+    await user.type(await screen.findByLabelText('Version'), '0.1.0');
+    await user.selectOptions(screen.getByLabelText('Status'), 'published');
+    await user.type(screen.getByLabelText('Direct HTTPS URL ending in .apk'), 'https://tornado-video-editor.pages.dev/apk/tornado-video-editor.apk');
+    await user.type(screen.getByLabelText('File size (bytes)'), '8398489');
+    await user.type(screen.getByLabelText('SHA-256 checksum'), 'c97bd9b47ca4a176da6510725b952f7aaf09c4b3a070e22aac32ea637ad25eec');
+    await user.click(screen.getByLabelText(/I verified this APK is signed/i));
+    await user.click(screen.getByRole('button', { name: 'Add release' }));
+
+    expect(mockedPublishRelease).toHaveBeenCalledWith(expect.objectContaining({
+      platform: 'android',
+      version: '0.1.0',
+      status: 'published',
+      downloadUrl: 'https://tornado-video-editor.pages.dev/apk/tornado-video-editor.apk',
+      fileSizeBytes: 8398489,
+      checksumSha256: 'c97bd9b47ca4a176da6510725b952f7aaf09c4b3a070e22aac32ea637ad25eec',
+    }));
   });
 });

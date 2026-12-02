@@ -12,6 +12,23 @@ plugins {
 def SUPABASE_URL = project.findProperty('SUPABASE_URL') ?: 'https://mldarhjhekcaunzabxvb.supabase.co'
 def SUPABASE_PUBLISHABLE_KEY = project.findProperty('SUPABASE_PUBLISHABLE_KEY') ?: ''
 
+def signingPropertiesFile = rootProject.file('signing.properties')
+def signingProperties = new Properties()
+if (signingPropertiesFile.isFile()) {
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+    def storeFilePath = signingProperties.getProperty('storeFile')
+    def keyAlias = signingProperties.getProperty('keyAlias')
+    if (!storeFilePath?.trim() || !keyAlias?.trim()) {
+        throw new GradleException('signing.properties must define storeFile and keyAlias.')
+    }
+    if (!System.getenv('TORNADO_UPLOAD_STORE_PASSWORD') || !System.getenv('TORNADO_UPLOAD_KEY_PASSWORD')) {
+        throw new GradleException('Set TORNADO_UPLOAD_STORE_PASSWORD and TORNADO_UPLOAD_KEY_PASSWORD before building a signed release.')
+    }
+    if (!rootProject.file(storeFilePath).isFile()) {
+        throw new GradleException("Release keystore not found: ${storeFilePath}")
+    }
+}
+
 // AdMob IDs. Debug builds use Google test IDs; release builds use the
 // production Tornado Video Editor AdMob IDs.
 def ADMOB_TEST_APP_ID = 'ca-app-pub-3940256099942544~3347511713'
@@ -34,6 +51,17 @@ android {
         buildConfigField 'String', 'SUPABASE_PUBLISHABLE_KEY', "\"${SUPABASE_PUBLISHABLE_KEY}\""
     }
 
+    signingConfigs {
+        release {
+            if (signingPropertiesFile.isFile()) {
+                storeFile rootProject.file(signingProperties.getProperty('storeFile'))
+                storePassword System.getenv('TORNADO_UPLOAD_STORE_PASSWORD')
+                keyAlias signingProperties.getProperty('keyAlias')
+                keyPassword System.getenv('TORNADO_UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Google official test IDs — never show production ads in dev.
@@ -46,7 +74,9 @@ android {
             resValue 'string', 'admob_rewarded_unit_id', ADMOB_PROD_REWARDED_UNIT_ID
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            // Signing is configured locally via signing.properties; never commit passwords.
+            if (signingPropertiesFile.isFile()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

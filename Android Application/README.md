@@ -42,13 +42,49 @@ Local MP4 export is implemented: a HyperFrames-compatible HTML composition is re
 
 ## Release signing
 
-No keystore or signing configuration is present. `assembleRelease` therefore produces `app-release-unsigned.apk`. To distribute:
+No approved production keystore is currently present. Without a local `signing.properties`, `assembleRelease` produces an unsigned APK and must not be distributed. To create an upload key only after owner approval, open PowerShell in this directory and run:
 
-1. Create a keystore locally and keep it outside the repository.
-2. Add a local signing configuration and read passwords from environment variables or an ignored properties file.
-3. Rebuild the release APK, verify the certificate, and publish the SHA-256 checksum.
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.android" | Out-Null
+& "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -v `
+  -keystore "$env:USERPROFILE\.android\tornado-video-editor-upload.jks" `
+  -alias tornado-video-editor -keyalg RSA -keysize 4096 -validity 10000
+```
 
-Do not commit keystores or passwords, and do not upload the unsigned APK to a store.
+`keytool` prompts for passwords without placing them in command history. Keep the keystore outside the repository and preserve it securely; future app updates must use the same signing identity. Create `signing.properties` in this Android project (it is gitignored) with the keystore path and alias only; do not put passwords in it:
+
+```powershell
+$storeFile = "$env:USERPROFILE\.android\tornado-video-editor-upload.jks".Replace('\', '\\')
+@"
+storeFile=$storeFile
+keyAlias=tornado-video-editor
+"@ | Set-Content -Encoding ASCII .\signing.properties
+```
+
+Read both passwords privately into this PowerShell process, build, then clear them:
+
+```powershell
+$keyLine = Get-Content ..\Website\.env | Where-Object { $_ -match '^VITE_SUPABASE_PUBLISHABLE_KEY=' } | Select-Object -First 1
+if (-not $keyLine) { throw 'Website\.env is missing VITE_SUPABASE_PUBLISHABLE_KEY.' }
+$storePassword = Read-Host 'Keystore password' -AsSecureString
+$keyPassword = Read-Host 'Key password' -AsSecureString
+$env:TORNADO_UPLOAD_STORE_PASSWORD = (New-Object System.Net.NetworkCredential('', $storePassword)).Password
+$env:TORNADO_UPLOAD_KEY_PASSWORD = (New-Object System.Net.NetworkCredential('', $keyPassword)).Password
+$env:ORG_GRADLE_PROJECT_SUPABASE_URL = 'https://mldarhjhekcaunzabxvb.supabase.co'
+$env:ORG_GRADLE_PROJECT_SUPABASE_PUBLISHABLE_KEY = $keyLine.Substring($keyLine.IndexOf('=') + 1).Trim().Trim('"').Trim("'")
+try {
+    .\gradlew.bat testDebugUnitTest assembleRelease
+    if ($LASTEXITCODE -ne 0) { throw 'Android release build failed.' }
+    & "$env:LOCALAPPDATA\Android\Sdk\build-tools\34.0.0\apksigner.bat" verify --verbose --print-certs .\app\build\outputs\apk\release\app-release.apk
+    if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
+} finally {
+    Remove-Item Env:\TORNADO_UPLOAD_STORE_PASSWORD, Env:\TORNADO_UPLOAD_KEY_PASSWORD, Env:\ORG_GRADLE_PROJECT_SUPABASE_PUBLISHABLE_KEY, Env:\ORG_GRADLE_PROJECT_SUPABASE_URL -ErrorAction SilentlyContinue
+    $storePassword.Dispose()
+    $keyPassword.Dispose()
+}
+```
+
+Set the publishable key locally from the existing website configuration; never use a service-role/secret key in the APK. For the release workflow, verify the package/version/SDK metadata with `aapt dump badging`, verify supported ABIs, and record the final APK SHA-256 and exact byte size after signing. The local signing setup fails explicitly if the properties or password environment variables are incomplete. Never commit signing files/passwords or upload an unsigned APK.
 
 ## Artifacts
 

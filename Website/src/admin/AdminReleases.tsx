@@ -8,6 +8,7 @@ interface AdminRelease {
   platform: 'android';
   version: string;
   status: ReleaseStatus;
+  release_notes: string | null;
   download_url: string | null;
   file_size_bytes: number | null;
   checksum_sha256: string | null;
@@ -42,6 +43,7 @@ export default function AdminReleases() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingReleaseId, setEditingReleaseId] = useState<string | null>(null);
   const [newRelease, setNewRelease] = useState({
     platform: 'android',
     version: '',
@@ -91,16 +93,30 @@ export default function AdminReleases() {
     }
     setSaving(true);
     try {
-      await publishRelease({
-        platform: newRelease.platform,
-        version: newRelease.version,
-        status: newRelease.status,
-        releaseNotes: newRelease.releaseNotes || undefined,
-        downloadUrl: newRelease.downloadUrl || undefined,
-        fileSizeBytes: newRelease.fileSizeBytes ? fileSizeBytes : undefined,
-        checksumSha256: newRelease.checksumSha256 || undefined,
-        minSupportedVersion: newRelease.minSupportedVersion || undefined,
-      });
+      if (editingReleaseId) {
+        await updateRelease(editingReleaseId, {
+          platform: 'android',
+          version: newRelease.version.trim(),
+          status: newRelease.status,
+          release_notes: newRelease.releaseNotes || null,
+          download_url: newRelease.downloadUrl || null,
+          file_size_bytes: newRelease.fileSizeBytes ? fileSizeBytes : null,
+          checksum_sha256: newRelease.checksumSha256 || null,
+          min_supported_version: newRelease.minSupportedVersion || null,
+        });
+        setEditingReleaseId(null);
+      } else {
+        await publishRelease({
+          platform: newRelease.platform,
+          version: newRelease.version.trim(),
+          status: newRelease.status,
+          releaseNotes: newRelease.releaseNotes || undefined,
+          downloadUrl: newRelease.downloadUrl || undefined,
+          fileSizeBytes: newRelease.fileSizeBytes ? fileSizeBytes : undefined,
+          checksumSha256: newRelease.checksumSha256 || undefined,
+          minSupportedVersion: newRelease.minSupportedVersion || undefined,
+        });
+      }
       setNewRelease({
         platform: 'android',
         version: '',
@@ -118,6 +134,37 @@ export default function AdminReleases() {
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleEdit(release: AdminRelease) {
+    setEditingReleaseId(release.id);
+    setSignedReleaseConfirmed(false);
+    setNewRelease({
+      platform: 'android',
+      version: release.version,
+      status: release.status,
+      releaseNotes: release.release_notes ?? '',
+      downloadUrl: release.download_url ?? '',
+      fileSizeBytes: release.file_size_bytes == null ? '' : String(release.file_size_bytes),
+      checksumSha256: release.checksum_sha256 ?? '',
+      minSupportedVersion: release.min_supported_version ?? '',
+    });
+    setError(null);
+  }
+
+  function handleCancelEdit() {
+    setEditingReleaseId(null);
+    setSignedReleaseConfirmed(false);
+    setNewRelease({
+      platform: 'android',
+      version: '',
+      status: 'draft',
+      releaseNotes: '',
+      downloadUrl: '',
+      fileSizeBytes: '',
+      checksumSha256: '',
+      minSupportedVersion: '',
+    });
   }
 
   async function handleUpdate(id: string, patch: { status: ReleaseStatus }) {
@@ -228,8 +275,13 @@ export default function AdminReleases() {
           </label>
         )}
         <button type="submit" className="button button-primary" disabled={saving}>
-          {saving ? 'Saving…' : 'Add release'}
+          {saving ? 'Saving…' : editingReleaseId ? 'Save changes' : 'Add release'}
         </button>
+        {editingReleaseId && (
+          <button type="button" className="button button-ghost" onClick={handleCancelEdit} disabled={saving}>
+            Cancel edit
+          </button>
+        )}
       </form>
 
       <table className="admin-table" aria-label="Releases">
@@ -270,7 +322,11 @@ export default function AdminReleases() {
                 {r.checksum_sha256 ? r.checksum_sha256.slice(0, 16) + '…' : '—'}
               </td>
               <td>
+                <button type="button" onClick={() => handleEdit(r)} disabled={saving}>
+                  Edit
+                </button>
                 <button
+                  type="button"
                   onClick={() => {
                     if (r.status !== 'published' && !window.confirm('Confirm this is the signed, tested production APK. Debug and unsigned builds must never be published.')) return;
                     void handleUpdate(r.id, { status: r.status === 'published' ? 'paused' : 'published' });

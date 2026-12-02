@@ -13,6 +13,8 @@ const publicRoutes = [
   ['/terms', 'Terms of service'],
   ['/support', 'Support'],
   ['/sign-in', 'Sign in'],
+  ['/admin/login', 'Admin Login'],
+  ['/admin/login', 'Admin Login'],
   ['/sign-up', 'Create account'],
   ['/forgot-password', 'Forgot password'],
   ['/auth/confirm', 'Confirm your email'],
@@ -28,6 +30,9 @@ describe('App', () => {
     );
     expect(screen.getAllByText(/Tornado Video Editor/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /Downloads/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Admin Login' })).toHaveAttribute('href', '/admin/login');
+    expect(screen.getByRole('link', { name: 'Check Android availability' })).toHaveAttribute('href', '/downloads');
+    expect(screen.getByRole('link', { name: 'Check Android release status' })).toHaveAttribute('href', '/downloads');
     // No Google login UI anywhere in the shell.
     expect(screen.queryByText(/Sign in with Google/i)).not.toBeInTheDocument();
   });

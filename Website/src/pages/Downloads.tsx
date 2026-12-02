@@ -6,7 +6,7 @@ interface Release {
   platform: 'android';
   version: string;
   status: 'published';
-  releaseNotes: string;
+  releaseNotes: string | null;
   systemRequirements: string;
   downloadUrl: string;
   fileSizeBytes: number;
@@ -111,7 +111,7 @@ export default function Downloads() {
               platform: r.platform,
               version: r.version,
               status: 'published',
-              releaseNotes: r.release_notes ?? 'No release notes available.',
+              releaseNotes: r.release_notes,
               systemRequirements: 'Android 7.0+ (API 24+)',
               downloadUrl: sanitizeDownloadUrl(r.download_url),
               fileSizeBytes: Number(r.file_size_bytes),
@@ -152,16 +152,17 @@ export default function Downloads() {
             <article key={r.id} className="release-card">
               <div className="release-header">
                 <span className={`chip chip-${r.status.toLowerCase()}`}>{r.status}</span>
-                <span className="platform">{r.platform}</span>
+                <span className="platform">Android</span>
               </div>
-              <h3>v{r.version}</h3>
-              <p className="notes">{r.releaseNotes}</p>
+              <h2>Tornado Video Editor</h2>
+              <h3>Version {r.version}</h3>
+              {r.releaseNotes && <p className="notes">{r.releaseNotes}</p>}
               <div className="release-meta">
                 <span>{r.systemRequirements}</span>
-                {r.minSupportedVersion && <span>Min: {r.minSupportedVersion}</span>}
+                {r.minSupportedVersion && <span>Minimum app version: {r.minSupportedVersion}</span>}
                 <span>Published: {formatReleaseDate(r.publishedAt)}</span>
                 <span>File size: {formatFileSize(r.fileSizeBytes)}</span>
-                <span className="checksum">SHA-256: {r.checksum}</span>
+                {r.checksum && <span className="checksum">SHA-256: {r.checksum}</span>}
               </div>
               <a
                 href={r.downloadUrl}
@@ -169,7 +170,7 @@ export default function Downloads() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Download Android APK
+                Download APK
               </a>
             </article>
           ))}
