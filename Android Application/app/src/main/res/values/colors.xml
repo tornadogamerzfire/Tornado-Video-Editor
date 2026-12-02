@@ -1,0 +1,7 @@
+<resources>
+    <color name="tornado_bg">#0B0C10</color>
+    <color name="tornado_surface">#111318</color>
+    <color name="tornado_accent">#6366F1</color>
+    <color name="tornado_text">#E8EAED</color>
+    <color name="tornado_text_muted">#94A3B8</color>
+</resources>

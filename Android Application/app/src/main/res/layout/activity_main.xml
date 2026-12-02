@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/workspaceScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/tornado_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="@color/tornado_text" />
+
+        <TextView
+            android:id="@+id/subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/subtitle"
+            android:textSize="13sp"
+            android:textColor="@color/tornado_text_muted"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Account (email/password only) -->
+        <LinearLayout
+            android:id="@+id/accountGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnAuthModeSignIn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/sign_in"
+                    android:backgroundTint="@color/tornado_accent"
+                    android:textColor="#FFFFFF" />
+
+                <Button
+                    android:id="@+id/btnAuthModeSignUp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/sign_up"
+                    android:backgroundTint="@color/tornado_surface"
+                    android:textColor="@color/tornado_text"
+                    android:layout_marginStart="8dp" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/editEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/email_hint"
+                android:inputType="textEmailAddress"
+                android:textColor="@color/tornado_text"
+                android:textColorHint="@color/tornado_text_muted"
+                android:layout_marginTop="10dp" />
+
+            <EditText
+                android:id="@+id/editPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/password_hint"
+                android:inputType="textPassword"
+                android:textColor="@color/tornado_text"
+                android:textColorHint="@color/tornado_text_muted"
+                android:layout_marginTop="8dp" />
+
+            <EditText
+                android:id="@+id/editConfirmPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/confirm_password_hint"
+                android:inputType="textPassword"
+                android:textColor="@color/tornado_text"
+                android:textColorHint="@color/tornado_text_muted"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btnSignIn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/sign_in"
+                android:backgroundTint="@color/tornado_accent"
+                android:textColor="#FFFFFF"
+                android:layout_marginTop="10dp" />
+
+            <Button
+                android:id="@+id/btnForgot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/forgot_password"
+                android:backgroundTint="@color/tornado_surface"
+                android:textColor="@color/tornado_text"
+                android:layout_marginTop="6dp" />
+
+            <LinearLayout
+                android:id="@+id/forgotGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <EditText
+                    android:id="@+id/editForgotEmail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/account_email_hint"
+                    android:inputType="textEmailAddress"
+                    android:textColor="@color/tornado_text"
+                    android:textColorHint="@color/tornado_text_muted" />
+
+                <Button
+                    android:id="@+id/btnSendReset"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/send_reset_email"
+                    android:backgroundTint="@color/tornado_accent"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/txtAuthMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/tornado_text"
+                android:textIsSelectable="true"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/signedInGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/signedInEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="15sp"
+                android:textColor="@color/tornado_text" />
+
+            <TextView
+                android:id="@+id/creditText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/credits_placeholder"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:textColor="@color/tornado_text"
+                android:layout_marginTop="4dp" />
+
+            <TextView
+                android:id="@+id/adsRemainingText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ads_remaining_placeholder"
+                android:textSize="13sp"
+                android:textColor="@color/tornado_text_muted" />
+
+            <Button
+                android:id="@+id/btnWatchAd"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/watch_rewarded_ad"
+                android:backgroundTint="@color/tornado_accent"
+                android:textColor="#FFFFFF"
+                android:layout_marginTop="6dp" />
+
+            <Button
+                android:id="@+id/btnSignOut"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/sign_out"
+                android:backgroundTint="@color/tornado_surface"
+                android:textColor="@color/tornado_text" />
+        </LinearLayout>
+
+        <!-- Settings / Gemini key -->
+        <LinearLayout
+            android:id="@+id/settingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/geminiKeyInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/gemini_key_hint"
+                android:inputType="textPassword"
+                android:textColor="@color/tornado_text"
+                android:textColorHint="@color/tornado_text_muted" />
+
+            <Button
+                android:id="@+id/btnSaveGeminiKey"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/save_gemini_key"
+                android:backgroundTint="@color/tornado_surface"
+                android:textColor="@color/tornado_text" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnRefresh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/refresh"
+            android:backgroundTint="@color/tornado_surface"
+            android:textColor="@color/tornado_text" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/tornado_surface"
+            android:layout_marginVertical="14dp" />
+
+        <!-- Home -->
+        <LinearLayout
+            android:id="@+id/homePanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/projects"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/tornado_text" />
+
+            <Button
+                android:id="@+id/btnNewProject"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/new_project"
+                android:backgroundTint="@color/tornado_accent"
+                android:textColor="#FFFFFF"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:id="@+id/projectListHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/tornado_text_muted"
+                android:layout_marginTop="6dp" />
+
+            <LinearLayout
+                android:id="@+id/projectList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- Workspace -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/projectTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/tornado_text" />
+
+            <TextView
+                android:id="@+id/assetSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/tornado_text_muted"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/import_media"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/tornado_text" />
+
+            <Button
+                android:id="@+id/btnImportMedia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/import_media_button"
+                android:backgroundTint="@color/tornado_surface"
+                android:textColor="@color/tornado_text" />
+
+            <TextView
+                android:id="@+id/assetListHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/tornado_text_muted" />
+
+            <LinearLayout
+                android:id="@+id/assetList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/chat_heading"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/tornado_text"
+                android:layout_marginTop="14dp" />
+
+            <TextView
+                android:id="@+id/chatListHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/tornado_text_muted" />
+
+            <LinearLayout
+                android:id="@+id/chatList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <EditText
+                android:id="@+id/chatInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/chat_hint"
+                android:minLines="2"
+                android:inputType="textMultiLine"
+                android:textColor="@color/tornado_text"
+                android:textColorHint="@color/tornado_text_muted"
+                android:layout_marginTop="8dp" />
+
+            <Button
+                android:id="@+id/btnSendChat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/send_chat"
+                android:backgroundTint="@color/tornado_accent"
+                android:textColor="#FFFFFF" />
+
+            <TextView
+                android:id="@+id/planSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/tornado_text_muted"
+                android:layout_marginTop="8dp" />
+
+            <SurfaceView
+                android:id="@+id/previewSurface"
+                android:layout_width="match_parent"
+                android:layout_height="200dp"
+                android:background="@color/tornado_surface"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/previewControls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/btnPlayPause"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/play"
+                    android:backgroundTint="@color/tornado_surface"
+                    android:textColor="@color/tornado_text" />
+
+                <SeekBar
+                    android:id="@+id/previewSeek"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp" />
+
+                <TextView
+                    android:id="@+id/previewTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0:00 / 0:00"
+                    android:textSize="12sp"
+                    android:textColor="@color/tornado_text_muted" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/progressBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnPreview"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/preview"
+                    android:backgroundTint="@color/tornado_surface"
+                    android:textColor="@color/tornado_text" />
+
+                <Button
+                    android:id="@+id/btnExport"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/export"
+                    android:backgroundTint="@color/tornado_accent"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginStart="8dp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnCancelRender"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cancel_render"
+                android:backgroundTint="@color/tornado_surface"
+                android:textColor="@color/tornado_text"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:textColor="@color/tornado_text"
+            android:layout_marginTop="14dp" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

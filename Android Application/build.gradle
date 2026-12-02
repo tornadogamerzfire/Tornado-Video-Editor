@@ -1,0 +1,23 @@
+// Top-level build file
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.4.0'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24'
+    }
+}
+
+// Repositories are declared centrally in settings.gradle with
+// RepositoriesMode.FAIL_ON_PROJECT_REPOS. Do not add project-level
+// repositories here or Gradle will reject the build configuration.
+
+tasks.register('clean', Delete) {
+    delete rootProject.buildDir
+}
+
+// Gradle already provides the built-in `wrapper` task. The checked-in wrapper
+// is pinned to Gradle 8.10 in gradle/wrapper/gradle-wrapper.properties.

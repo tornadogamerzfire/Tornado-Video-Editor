@@ -1,0 +1,2 @@
+53fb72aa7230fbd44ce897f5cdbccd72c8550c5184988dc2f71a31f45f2289b3  app-debug.apk  (10130793 bytes)
+8dbcf29ba4d624747796a4e99b0c4e6f34cb7922b719ba03b6b8a3dffd225ee4  app-release-unsigned.apk  (8390297 bytes)

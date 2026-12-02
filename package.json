@@ -1,0 +1,17 @@
+{
+  "name": "tornado-video-editor",
+  "private": true,
+  "description": "Tornado Video Editor - AI-powered video editor for Android with a public website and admin panel",
+  "version": "0.2.0",
+  "license": "SEE LICENSE IN LICENSES.md",
+  "scripts": {
+    "setup:website": "cd Website && npm ci",
+    "setup:android": "cd \"Android Application\" && ./gradlew --version",
+    "test:website": "cd Website && npm run test",
+    "build:website": "cd Website && npm run build"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {}
+}

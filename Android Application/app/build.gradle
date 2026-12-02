@@ -1,0 +1,85 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// ---------------------------------------------------------------------------
+// Build configuration (no secrets; everything here is public application config).
+// Server secrets must never be added to this file or any Android resource.
+// ---------------------------------------------------------------------------
+
+// Supabase client configuration (public publishable key only).
+def SUPABASE_URL = project.findProperty('SUPABASE_URL') ?: 'https://mldarhjhekcaunzabxvb.supabase.co'
+def SUPABASE_PUBLISHABLE_KEY = project.findProperty('SUPABASE_PUBLISHABLE_KEY') ?: ''
+
+// AdMob IDs. Debug builds use Google test IDs; release builds use the
+// production Tornado Video Editor AdMob IDs.
+def ADMOB_TEST_APP_ID = 'ca-app-pub-3940256099942544~3347511713'
+def ADMOB_TEST_REWARDED_UNIT_ID = 'ca-app-pub-3940256099942544/5224354917'
+def ADMOB_PROD_APP_ID = 'ca-app-pub-2799689918348394~4395647716'
+def ADMOB_PROD_REWARDED_UNIT_ID = 'ca-app-pub-2799689918348394/1303589672'
+
+android {
+    namespace 'com.tornado.videoeditor'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.tornado.videoeditor'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+
+        buildConfigField 'String', 'SUPABASE_URL', "\"${SUPABASE_URL}\""
+        buildConfigField 'String', 'SUPABASE_PUBLISHABLE_KEY', "\"${SUPABASE_PUBLISHABLE_KEY}\""
+    }
+
+    buildTypes {
+        debug {
+            // Google official test IDs — never show production ads in dev.
+            resValue 'string', 'admob_app_id', ADMOB_TEST_APP_ID
+            resValue 'string', 'admob_rewarded_unit_id', ADMOB_TEST_REWARDED_UNIT_ID
+        }
+        release {
+            // Production Tornado Video Editor AdMob IDs.
+            resValue 'string', 'admob_app_id', ADMOB_PROD_APP_ID
+            resValue 'string', 'admob_rewarded_unit_id', ADMOB_PROD_REWARDED_UNIT_ID
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Signing is configured locally via signing.properties; never commit passwords.
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+
+    // Google AdMob (rewarded ads) + User Messaging Platform (consent).
+    // Pinned to versions compatible with compileSdk 34 / Kotlin 1.9.24.
+    // Upgrading to ads >= 24.1 requires Kotlin 2.1+ and compileSdk 35.
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    implementation 'com.google.android.ump:user-messaging-platform:2.2.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    // Real org.json for local JVM unit tests (android.jar stubs throw otherwise).
+    testImplementation 'org.json:json:20240303'
+}

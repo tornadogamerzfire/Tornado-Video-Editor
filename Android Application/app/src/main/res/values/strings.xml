@@ -1,0 +1,53 @@
+<resources>
+    <string name="app_name">Tornado Video Editor</string>
+    <string name="subtitle">AI-powered video editing for Android</string>
+    <string name="projects">Projects</string>
+    <string name="import_media">Import Media</string>
+    <string name="settings">Settings</string>
+    <string name="status_placeholder">Android app: local-first video editor. Rendering path under assessment.</string>
+    <string name="credits">Credits</string>
+    <string name="model_settings">AI Models</string>
+    <string name="account">Account</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_up">Create account</string>
+    <string name="sign_out">Sign out</string>
+    <string name="email_hint">Email</string>
+    <string name="password_hint">Password</string>
+    <string name="confirm_password_hint">Re-enter password</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="account_email_hint">Account email</string>
+    <string name="send_reset_email">Send reset email</string>
+    <string name="creating_account">Creating account…</string>
+    <string name="sending_reset">Sending reset email…</string>
+    <string name="reset_email_sent">If an account exists for this email, you will receive a password reset email.</string>
+    <string name="credits_placeholder">Credits: —</string>
+    <string name="ads_remaining_placeholder">Ads today: —</string>
+    <string name="ad_ack">Rewarded ads are optional and never forced. Credits are granted only after server-side verification.</string>
+    <string name="watch_rewarded_ad">Watch rewarded ad</string>
+    <string name="ad_status_placeholder">Sign in to watch rewarded ads for credits.</string>
+    <string name="refresh">Refresh</string>
+    <string name="export">Export</string>
+    <string name="rendering">Rendering</string>
+    <string name="poc_title">HyperFrames-style render PoC</string>
+    <string name="poc_subtitle">Renders a 3s 720x1280 30fps composition locally via WebView + MediaCodec → MP4.</string>
+    <string name="poc_start">Start test render</string>
+    <string name="poc_close">Close</string>
+    <string name="render_poc">Render test video (PoC)</string>
+    <string name="new_project">+ New project</string>
+    <string name="rename_project">Rename project</string>
+    <string name="delete_project">Delete project</string>
+    <string name="import_media_button">Import images / video / audio</string>
+    <string name="remove_asset">Remove asset</string>
+    <string name="chat_heading">AI chatbot</string>
+    <string name="chat_hint">Describe the video you want (e.g. "Create a 10s cinematic promo using Image 1 and Image 2")…</string>
+    <string name="send_chat">Send to Gemini</string>
+    <string name="gemini_key_hint">Gemini API key (optional — stored encrypted server-side)</string>
+    <string name="save_gemini_key">Save Gemini key</string>
+    <string name="preview">Preview</string>
+    <string name="cancel_render">Cancel render</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <!-- AdMob IDs are injected per build type from build.gradle (test in debug, production in release). -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="admob_rewarded_unit_id" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
+</resources>

@@ -1,0 +1,47 @@
+# Supabase CLI configuration for local development.
+# No remote project reference or credentials are stored in this file.
+# Hosted Auth settings (email/password-only) must be verified and applied in
+# the Supabase Dashboard / Management API; this file only mirrors the local
+# development defaults.
+project_id = "tornado-video-editor"
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[edge_runtime]
+enabled = true
+policy = "oneshot"
+
+# AdMob SSV callback must be publicly reachable by Google WITHOUT a user JWT;
+# it cryptographically verifies every callback. All other functions keep the
+# default verify_jwt = true so they require a valid user token.
+[edge_runtime.functions]
+  [edge_runtime.functions."admob-ssv-callback"]
+  verify_jwt = false
+
+# ===========================================================================
+# Auth: email/password only (local development mirror).
+# Google/OAuth/social providers are disabled across the product scope.
+# ===========================================================================
+[auth]
+enabled = true
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 8
+# Local development site URL (hosted Site URL must be the real production origin).
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000/auth/confirm",
+  "http://localhost:3000/auth/reset-password",
+]
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+enable_autoconfirm = false
+
+# Google provider explicitly disabled for the product scope.
+[auth.external.google]
+enabled = false

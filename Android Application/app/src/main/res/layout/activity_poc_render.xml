@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="@color/tornado_bg">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/poc_title"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="@color/tornado_text" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/poc_subtitle"
+        android:textSize="13sp"
+        android:textColor="@color/tornado_text_muted"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="16dp" />
+
+    <ProgressBar
+        android:id="@+id/progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="13sp"
+        android:textColor="@color/tornado_text"
+        android:typeface="monospace"
+        android:layout_marginBottom="20dp" />
+
+    <Button
+        android:id="@+id/btnStartRender"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/poc_start"
+        android:backgroundTint="@color/tornado_accent"
+        android:textColor="#FFFFFF" />
+
+    <Button
+        android:id="@+id/btnClose"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/poc_close"
+        android:backgroundTint="@color/tornado_surface"
+        android:textColor="@color/tornado_text"
+        android:layout_marginTop="8dp" />
+
+</LinearLayout>

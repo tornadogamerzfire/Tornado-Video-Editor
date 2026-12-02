@@ -1,0 +1,14 @@
+{
+    "productName":  "Tornado Video Editor",
+    "platform":  "android",
+    "applicationId":  "com.tornado.videoeditor",
+    "version":  "0.1.0",
+    "versionCode":  1,
+    "builtAt":  "2026-12-02T07:36:57.9826730Z",
+    "artifacts":  [
+                      "app-debug.apk",
+                      "app-release-unsigned.apk"
+                  ],
+    "signed":  false,
+    "note":  "Release APK is unsigned. Debug APK is for emulator/device testing only."
+}

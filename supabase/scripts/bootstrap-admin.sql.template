@@ -1,0 +1,18 @@
+-- ===========================================================================
+-- Bootstrap the first administrator for Tornado Video Editor.
+-- ===========================================================================
+-- This is a TEMPLATE. Replace <USER_UUID> with the real user UUID from
+-- Authentication > Users (or `select id, email from auth.users;`).
+--
+-- Run this in the Supabase SQL Editor as the project owner. Do not commit a
+-- filled version, and record who granted the role and why in your operations
+-- log. The repository never auto-promotes users.
+-- ===========================================================================
+
+insert into public.admin_roles (user_id, role, granted_by)
+values ('<USER_UUID>'::uuid, 'admin', null)
+on conflict (user_id) do update set role = excluded.role;
+
+insert into public.admin_audit_logs (admin_user_id, action, target_table, target_id, after_value)
+values ('<USER_UUID>'::uuid, 'bootstrap_admin', 'admin_roles', '<USER_UUID>'::uuid,
+        jsonb_build_object('role', 'admin'));

@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.TornadoVideoEditor" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/tornado_accent</item>
+        <item name="android:windowBackground">@color/tornado_bg</item>
+    </style>
+</resources>
