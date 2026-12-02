@@ -44,6 +44,7 @@ export default function AdminUsers() {
       <div className="toolbar">
         <input
           type="text"
+          aria-label="Search users by email"
           placeholder="Search by email"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -75,6 +76,9 @@ export default function AdminUsers() {
               </td>
             </tr>
           ))}
+          {users.length === 0 && (
+            <tr><td colSpan={4} className="empty-cell">No users match this search.</td></tr>
+          )}
         </tbody>
       </table>
       <div className="admin-note">

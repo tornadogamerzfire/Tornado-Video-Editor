@@ -121,13 +121,16 @@ export default function Account({ user }: { user: any }) {
           </div>
         ) : (
           <div>
-            <input
-              type="password"
-              placeholder="Paste a Gemini API key"
-              value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
-              autoComplete="off"
-            />
+            <label className="account-key-label">
+              Gemini API key
+              <input
+                type="password"
+                placeholder="Paste a Gemini API key"
+                value={keyInput}
+                onChange={(e) => setKeyInput(e.target.value)}
+                autoComplete="off"
+              />
+            </label>
             <button className="button button-primary" onClick={handleSaveKey} disabled={busy || keyInput.trim().length < 20}>
               {busy ? 'Saving…' : 'Save key'}
             </button>

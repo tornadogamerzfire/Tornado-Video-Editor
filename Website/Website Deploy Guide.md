@@ -16,6 +16,11 @@ Deploy the `Website/dist/` folder to any static host:
 
 No traditional web server is required.
 
+For Cloudflare Pages, set the root directory to `Website`, the build command to
+`npm run build`, the output directory to `dist`, and use Node.js 22.12 or newer.
+The Vite build emits the stylesheet, JavaScript bundle, and Tornado mark into
+`dist/`; Cloudflare Pages serves React Router paths through its SPA fallback.
+
 ## Environment variables
 
 Public (safe in the static build):
@@ -26,11 +31,11 @@ Do NOT include Supabase service-role keys or Gemini API secrets in the static bu
 
 ## Release source for Downloads page
 
-The Downloads page reads `app_releases` rows where `status = 'published'` through Supabase RLS. Publish release records via the admin panel (`/admin/releases`). Only absolute HTTP(S) `download_url` values render as links, and only rows that exist are listed — no version numbers are invented.
+The Downloads page reads `app_releases` rows where `status = 'published'` through Supabase RLS. Publish release records via the admin panel (`/admin/releases`). The public page requires an HTTPS `.apk` URL, positive file size, SHA-256 checksum, and publication date; incomplete records are not shown. Confirm the APK is signed with the existing approved identity and has passed device acceptance testing before publishing. Debug and unsigned builds must never be published.
 
 ## Checklist before deploy
 
-- [ ] `npm run build` succeeds locally
+- [ ] `npm ci`, `npm run test`, `npm run lint`, and `npm run build` succeed locally
 - [ ] `.env` contains only public values (no secrets)
 - [ ] Supabase migrations applied; Email provider enabled with confirmation; Google/other social providers disabled
 - [ ] Edge Functions deployed (`supabase/scripts/deploy-functions.cmd`) and `app_releases` has published rows, or the Downloads page shows its empty state

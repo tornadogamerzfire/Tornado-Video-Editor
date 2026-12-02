@@ -58,18 +58,21 @@ export default function AdminAnnouncements() {
 
       <form className="model-form" onSubmit={handleCreate}>
         <input
+          aria-label="Announcement title"
           placeholder="Title"
           value={newAnnouncement.title}
           onChange={(e) => setNewAnnouncement({ ...newAnnouncement, title: e.target.value })}
           required
         />
         <textarea
+          aria-label="Announcement message"
           placeholder="Message"
           value={newAnnouncement.message}
           onChange={(e) => setNewAnnouncement({ ...newAnnouncement, message: e.target.value })}
           required
         />
         <select
+          aria-label="Announcement target platform"
           value={newAnnouncement.targetPlatform}
           onChange={(e) => setNewAnnouncement({ ...newAnnouncement, targetPlatform: e.target.value as any })}
         >
@@ -99,6 +102,9 @@ export default function AdminAnnouncements() {
               <td>{a.related_release || '—'}</td>
             </tr>
           ))}
+          {announcements.length === 0 && (
+            <tr><td colSpan={4} className="empty-cell">No announcements have been published.</td></tr>
+          )}
         </tbody>
       </table>
       <div className="admin-note">

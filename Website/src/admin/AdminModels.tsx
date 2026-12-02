@@ -85,18 +85,21 @@ export default function AdminModels() {
 
       <form className="model-form" onSubmit={handleCreate}>
         <input
+          aria-label="Friendly model name"
           placeholder="Friendly name (e.g. Brain High)"
           value={newModel.name}
           onChange={(e) => setNewModel({ ...newModel, name: e.target.value })}
           required
         />
         <input
+          aria-label="Model identifier"
           placeholder="Model ID (e.g. gemini-3.8-flash)"
           value={newModel.modelId}
           onChange={(e) => setNewModel({ ...newModel, modelId: e.target.value })}
           required
         />
         <select
+          aria-label="Model capability"
           value={newModel.capability}
           onChange={(e) => setNewModel({
             ...newModel,
@@ -108,6 +111,7 @@ export default function AdminModels() {
           <option value="tts">Text-to-speech</option>
         </select>
         <input
+          aria-label="Credit cost"
           type="number"
           placeholder="Credits"
           value={newModel.creditCost}
@@ -166,6 +170,9 @@ export default function AdminModels() {
               </td>
             </tr>
           ))}
+          {models.length === 0 && (
+            <tr><td colSpan={7} className="empty-cell">No AI models are configured.</td></tr>
+          )}
         </tbody>
       </table>
       <div className="admin-note">

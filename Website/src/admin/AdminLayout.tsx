@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useEffect, useState } from 'react';
 import { fetchAdminStats } from '@/admin/adminApi';
@@ -45,12 +45,13 @@ export default function AdminLayout({ children }: { children?: React.ReactNode }
   return (
     <div className="admin">
       <nav className="admin-nav" aria-label="Admin navigation">
-        <a href="/admin/dashboard" className="admin-nav-link">Dashboard</a>
-        <a href="/admin/users" className="admin-nav-link">Users</a>
-        <a href="/admin/models" className="admin-nav-link">AI models</a>
-        <a href="/admin/releases" className="admin-nav-link">Releases</a>
-        <a href="/admin/announcements" className="admin-nav-link">Announcements</a>
-        <a href="/admin/audit" className="admin-nav-link">Audit logs</a>
+        <div className="admin-nav-heading">Administration</div>
+        <NavLink to="/admin/dashboard" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Dashboard</NavLink>
+        <NavLink to="/admin/users" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Users</NavLink>
+        <NavLink to="/admin/models" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>AI models</NavLink>
+        <NavLink to="/admin/releases" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Releases</NavLink>
+        <NavLink to="/admin/announcements" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Announcements</NavLink>
+        <NavLink to="/admin/audit" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Audit logs</NavLink>
         <button className="admin-nav-signout" onClick={signOut}>Sign out</button>
       </nav>
       <main className="admin-body">{children ?? <Outlet />}</main>

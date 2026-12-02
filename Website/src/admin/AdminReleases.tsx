@@ -1,20 +1,58 @@
 import { useEffect, useState } from 'react';
 import { fetchReleases, publishRelease, updateRelease } from '@/admin/adminApi';
 
+type ReleaseStatus = 'draft' | 'staged' | 'published' | 'paused' | 'superseded';
+
+interface AdminRelease {
+  id: string;
+  platform: 'android';
+  version: string;
+  status: ReleaseStatus;
+  download_url: string | null;
+  file_size_bytes: number | null;
+  checksum_sha256: string | null;
+  min_supported_version: string | null;
+  published_at: string | null;
+}
+
+function isCompleteRelease(release: Partial<AdminRelease>): boolean {
+  let isHttpsUrl = false;
+  try {
+    const url = new URL(release.download_url ?? '');
+    isHttpsUrl =
+      url.protocol === 'https:' &&
+      Boolean(url.hostname) &&
+      !url.username &&
+      !url.password &&
+      url.pathname.toLowerCase().endsWith('.apk');
+  } catch {
+    isHttpsUrl = false;
+  }
+  return Boolean(
+    isHttpsUrl &&
+    Number.isSafeInteger(release.file_size_bytes) &&
+    Number(release.file_size_bytes) > 0 &&
+    typeof release.checksum_sha256 === 'string' &&
+    /^[a-f0-9]{64}$/i.test(release.checksum_sha256),
+  );
+}
+
 export default function AdminReleases() {
-  const [releases, setReleases] = useState<any[]>([]);
+  const [releases, setReleases] = useState<AdminRelease[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newRelease, setNewRelease] = useState({
     platform: 'android',
     version: '',
-    status: 'draft' as const,
+    status: 'draft' as ReleaseStatus,
     releaseNotes: '',
     downloadUrl: '',
     fileSizeBytes: '',
     checksumSha256: '',
     minSupportedVersion: '',
   });
+  const [signedReleaseConfirmed, setSignedReleaseConfirmed] = useState(false);
 
   useEffect(() => {
     loadReleases();
@@ -37,6 +75,21 @@ export default function AdminReleases() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const fileSizeBytes = Number(newRelease.fileSizeBytes);
+    const complete = isCompleteRelease({
+      download_url: newRelease.downloadUrl,
+      file_size_bytes: fileSizeBytes,
+      checksum_sha256: newRelease.checksumSha256,
+    });
+    if (newRelease.status === 'published' && !complete) {
+      setError('A published release requires a direct HTTPS .apk URL, a positive file size, and a valid SHA-256 checksum.');
+      return;
+    }
+    if (newRelease.status === 'published' && !signedReleaseConfirmed) {
+      setError('Confirm that the APK is signed with the approved identity, is not a debug/unsigned build, and has passed device testing.');
+      return;
+    }
+    setSaving(true);
     try {
       await publishRelease({
         platform: newRelease.platform,
@@ -44,7 +97,7 @@ export default function AdminReleases() {
         status: newRelease.status,
         releaseNotes: newRelease.releaseNotes || undefined,
         downloadUrl: newRelease.downloadUrl || undefined,
-        fileSizeBytes: newRelease.fileSizeBytes ? parseInt(newRelease.fileSizeBytes) : undefined,
+        fileSizeBytes: newRelease.fileSizeBytes ? fileSizeBytes : undefined,
         checksumSha256: newRelease.checksumSha256 || undefined,
         minSupportedVersion: newRelease.minSupportedVersion || undefined,
       });
@@ -58,60 +111,124 @@ export default function AdminReleases() {
         checksumSha256: '',
         minSupportedVersion: '',
       });
-      loadReleases();
+      setSignedReleaseConfirmed(false);
+      await loadReleases();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Edge Function not deployed');
+      setError(err instanceof Error ? err.message : 'Could not create release');
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function handleUpdate(id: string, patch: any) {
+  async function handleUpdate(id: string, patch: { status: ReleaseStatus }) {
     setError(null);
+    setSaving(true);
     try {
       await updateRelease(id, patch);
-      loadReleases();
+      await loadReleases();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Edge Function not deployed');
+      setError(err instanceof Error ? err.message : 'Could not update release');
+    } finally {
+      setSaving(false);
     }
   }
 
   if (loading) return <div className="admin-panel">Loading releases…</div>;
-  if (error) return <div className="admin-panel error">{error}</div>;
 
   return (
     <div className="admin-panel">
       <h2>Release management</h2>
       <p className="sub">
-        Manage Android releases. Only releases with status
-        &ldquo;published&rdquo; are visible to ordinary users on the Downloads page.
+        Publish only a signed, device-tested Android APK. Published records
+        appear on the public Downloads page.
       </p>
+      {error && <div className="error-banner" role="alert">{error}</div>}
 
       <form className="model-form" onSubmit={handleCreate}>
-        <select
-          value={newRelease.platform}
-          onChange={(e) => setNewRelease({ ...newRelease, platform: e.target.value as any })}
-        >
-          <option value="android">Android</option>
-        </select>
-        <input
-          placeholder="Version (e.g. 1.0.0)"
-          value={newRelease.version}
-          onChange={(e) => setNewRelease({ ...newRelease, version: e.target.value })}
-          required
-        />
-        <select value={newRelease.status} onChange={(e) => setNewRelease({ ...newRelease, status: e.target.value as any })}>
-          <option value="draft">Draft</option>
-          <option value="staged">Staged</option>
-          <option value="published">Published</option>
-          <option value="paused">Paused</option>
-          <option value="superseded">Superseded</option>
-        </select>
-        <input
-          placeholder="Download URL"
-          value={newRelease.downloadUrl}
-          onChange={(e) => setNewRelease({ ...newRelease, downloadUrl: e.target.value })}
-        />
-        <button type="submit" className="button button-primary" disabled={loading}>
-          Add release
+        <label>
+          Platform
+          <select value={newRelease.platform} disabled>
+            <option value="android">Android</option>
+          </select>
+        </label>
+        <label>
+          Version
+          <input
+            placeholder="e.g. 1.0.0"
+            value={newRelease.version}
+            onChange={(e) => setNewRelease({ ...newRelease, version: e.target.value })}
+            required
+          />
+        </label>
+        <label>
+          Status
+          <select
+            value={newRelease.status}
+            onChange={(e) => setNewRelease({ ...newRelease, status: e.target.value as ReleaseStatus })}
+          >
+            <option value="draft">Draft</option>
+            <option value="staged">Staged</option>
+            <option value="published">Published</option>
+            <option value="paused">Paused</option>
+            <option value="superseded">Superseded</option>
+          </select>
+        </label>
+        <label>
+          Direct HTTPS URL ending in .apk
+          <input
+            type="url"
+            value={newRelease.downloadUrl}
+            onChange={(e) => setNewRelease({ ...newRelease, downloadUrl: e.target.value })}
+            placeholder="https://…"
+          />
+        </label>
+        <label>
+          File size (bytes)
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={newRelease.fileSizeBytes}
+            onChange={(e) => setNewRelease({ ...newRelease, fileSizeBytes: e.target.value })}
+          />
+        </label>
+        <label>
+          SHA-256 checksum
+          <input
+            value={newRelease.checksumSha256}
+            onChange={(e) => setNewRelease({ ...newRelease, checksumSha256: e.target.value.trim() })}
+            maxLength={64}
+            placeholder="64 hexadecimal characters"
+          />
+        </label>
+        <label>
+          Minimum supported version (optional)
+          <input
+            value={newRelease.minSupportedVersion}
+            onChange={(e) => setNewRelease({ ...newRelease, minSupportedVersion: e.target.value })}
+          />
+        </label>
+        <label className="release-notes-field">
+          Release notes (optional)
+          <textarea
+            value={newRelease.releaseNotes}
+            onChange={(e) => setNewRelease({ ...newRelease, releaseNotes: e.target.value })}
+            rows={3}
+          />
+        </label>
+        {newRelease.status === 'published' && (
+          <label className="release-confirmation">
+            <input
+              type="checkbox"
+              checked={signedReleaseConfirmed}
+              onChange={(e) => setSignedReleaseConfirmed(e.target.checked)}
+            />
+            I verified this APK is signed with the approved app identity, is not
+            a debug or unsigned build, and passed device acceptance testing.
+          </label>
+        )}
+        <button type="submit" className="button button-primary" disabled={saving}>
+          {saving ? 'Saving…' : 'Add release'}
         </button>
       </form>
 
@@ -121,6 +238,8 @@ export default function AdminReleases() {
             <th>Platform</th>
             <th>Version</th>
             <th>Status</th>
+            <th>Published</th>
+            <th>File size</th>
             <th>Download URL</th>
             <th>Min version</th>
             <th>Checksum</th>
@@ -128,6 +247,9 @@ export default function AdminReleases() {
           </tr>
         </thead>
         <tbody>
+          {releases.length === 0 && (
+            <tr><td colSpan={9} className="empty-cell">No releases have been created.</td></tr>
+          )}
           {releases.map((r) => (
             <tr key={r.id || r.version}>
               <td>{r.platform}</td>
@@ -140,15 +262,21 @@ export default function AdminReleases() {
                   {r.status}
                 </span>
               </td>
+              <td>{r.published_at ? new Date(r.published_at).toLocaleDateString() : '—'}</td>
+              <td>{r.file_size_bytes ? `${(r.file_size_bytes / 1024 / 1024).toFixed(1)} MB` : '—'}</td>
               <td className="mono">{r.download_url || '—'}</td>
               <td>{r.min_supported_version || '—'}</td>
-              <td className="mono" style={{ fontSize: '11px' }}>
+              <td className="mono checksum">
                 {r.checksum_sha256 ? r.checksum_sha256.slice(0, 16) + '…' : '—'}
               </td>
               <td>
                 <button
-                  onClick={() => handleUpdate(r.id, { status: r.status === 'published' ? 'paused' : 'published' })}
-                  disabled={loading}
+                  onClick={() => {
+                    if (r.status !== 'published' && !window.confirm('Confirm this is the signed, tested production APK. Debug and unsigned builds must never be published.')) return;
+                    void handleUpdate(r.id, { status: r.status === 'published' ? 'paused' : 'published' });
+                  }}
+                  disabled={saving || (r.status !== 'published' && !isCompleteRelease(r))}
+                  title={r.status !== 'published' && !isCompleteRelease(r) ? 'Add an HTTPS URL, positive file size, and valid SHA-256 checksum before publishing.' : undefined}
                 >
                   {r.status === 'published' ? 'Pause' : 'Publish'}
                 </button>
@@ -158,9 +286,10 @@ export default function AdminReleases() {
         </tbody>
       </table>
       <div className="admin-note">
-        File size and checksum are recorded where generated. Publish requires the
-        admin-releases Edge Function. Draft, staged, published, paused, and
-        superseded states are supported.
+        Draft or staged metadata is not publicly visible. The Downloads page
+        requires a complete published record and direct HTTPS APK URL; this form
+        cannot verify APK signatures, so confirm the signing certificate and
+        device test results before publishing.
       </div>
     </div>
   );

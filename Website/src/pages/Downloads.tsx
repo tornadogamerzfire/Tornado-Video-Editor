@@ -2,21 +2,23 @@ import { useEffect, useState } from 'react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 
 interface Release {
-  platform: string;
+  id: string;
+  platform: 'android';
   version: string;
-  status: string;
+  status: 'published';
   releaseNotes: string;
   systemRequirements: string;
   downloadUrl: string;
-  fileSize?: string;
-  checksum?: string | null;
+  fileSizeBytes: number;
+  checksum: string;
   minSupportedVersion?: string | null;
+  publishedAt: string;
 }
 
 /**
  * Release metadata is authored in the admin dashboard and stored in Supabase.
- * Only absolute HTTP(S) URLs are rendered as links; anything else (javascript:,
- * data:, relative paths, malformed values) degrades to a disabled button.
+ * Only complete records with HTTPS URLs are shown; local/debug/unsigned build
+ * outputs are never used as fallbacks when release data is missing.
  */
 export function sanitizeDownloadUrl(raw: unknown): string {
   if (typeof raw !== 'string') return '';
@@ -24,10 +26,48 @@ export function sanitizeDownloadUrl(raw: unknown): string {
   if (!value) return '';
   try {
     const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : '';
+    return url.protocol === 'https:' &&
+      url.hostname &&
+      !url.username &&
+      !url.password &&
+      url.pathname.toLowerCase().endsWith('.apk')
+      ? url.toString()
+      : '';
   } catch {
     return '';
   }
+}
+
+export function isDownloadableRelease(release: {
+  version?: unknown;
+  download_url?: unknown;
+  file_size_bytes?: unknown;
+  checksum_sha256?: unknown;
+  published_at?: unknown;
+}): boolean {
+  return Boolean(
+    typeof release.version === 'string' &&
+    release.version.trim() &&
+    sanitizeDownloadUrl(release.download_url) &&
+    Number.isSafeInteger(release.file_size_bytes) &&
+    Number(release.file_size_bytes) > 0 &&
+    typeof release.checksum_sha256 === 'string' &&
+    /^[a-f0-9]{64}$/i.test(release.checksum_sha256) &&
+    typeof release.published_at === 'string' &&
+    Number.isFinite(Date.parse(release.published_at)),
+  );
+}
+
+function formatFileSize(bytes: number): string {
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function formatReleaseDate(value: string): string {
+  return new Date(value).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
 }
 
 export default function Downloads() {
@@ -49,13 +89,15 @@ export default function Downloads() {
     const sb = getSupabaseClient();
     if (!sb) {
       setLoading(false);
+      setError('Supabase is configured, but the client could not be initialized.');
       return;
     }
-    sb.from('app_releases')
-      .select('*')
-      .eq('status', 'published')
-      .order('created_at', { ascending: false })
-      .then(({ data, error: err }) => {
+    Promise.resolve(
+      sb.from('app_releases')
+        .select('*')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+    ).then(({ data, error: err }) => {
         setLoading(false);
         if (err) {
           setError(err.message);
@@ -63,19 +105,25 @@ export default function Downloads() {
         }
         setReleases(
           (data ?? [])
-            .filter((r) => r.platform === 'android')
+            .filter((r) => r.platform === 'android' && r.status === 'published' && isDownloadableRelease(r))
             .map((r) => ({
+              id: r.id,
               platform: r.platform,
               version: r.version,
-              status: r.status,
+              status: 'published',
               releaseNotes: r.release_notes ?? 'No release notes available.',
               systemRequirements: 'Android 7.0+ (API 24+)',
               downloadUrl: sanitizeDownloadUrl(r.download_url),
-              fileSize: r.file_size_bytes ? `${(r.file_size_bytes / 1024 / 1024).toFixed(1)} MB` : undefined,
-              checksum: r.checksum_sha256,
+              fileSizeBytes: Number(r.file_size_bytes),
+              checksum: String(r.checksum_sha256),
               minSupportedVersion: r.min_supported_version,
+              publishedAt: String(r.published_at),
             }))
         );
+      })
+      .catch((err: unknown) => {
+        setLoading(false);
+        setError(err instanceof Error ? err.message : 'Could not load Android releases.');
       });
   }, []);
 
@@ -89,19 +137,19 @@ export default function Downloads() {
           build is offered for download.
         </div>
       )}
-      {!configured && <div className="loading">Configuring Supabase…</div>}
+      {configured === null && <div className="loading">Configuring Supabase…</div>}
       {configured && error && <div className="error-banner">{error}</div>}
       {configured && !error && loading && <div className="loading">Loading releases…</div>}
       {configured && !error && !loading && releases.length === 0 && (
         <div className="empty">
-          No published releases are available yet. Check back soon or contact
-          support.
+          No complete published Android releases are available yet. We do not
+          offer local, debug, or unsigned build artifacts for public download.
         </div>
       )}
       {configured && !error && !loading && releases.length > 0 && (
         <div className="release-grid">
-          {releases.map((r, i) => (
-            <article key={i} className="release-card">
+          {releases.map((r) => (
+            <article key={r.id} className="release-card">
               <div className="release-header">
                 <span className={`chip chip-${r.status.toLowerCase()}`}>{r.status}</span>
                 <span className="platform">{r.platform}</span>
@@ -111,31 +159,20 @@ export default function Downloads() {
               <div className="release-meta">
                 <span>{r.systemRequirements}</span>
                 {r.minSupportedVersion && <span>Min: {r.minSupportedVersion}</span>}
-                {r.fileSize && <span>Size: {r.fileSize}</span>}
-                {r.checksum && <span>SHA-256: {r.checksum}</span>}
+                <span>Published: {formatReleaseDate(r.publishedAt)}</span>
+                <span>File size: {formatFileSize(r.fileSizeBytes)}</span>
+                <span className="checksum">SHA-256: {r.checksum}</span>
               </div>
-              {r.downloadUrl ? (
-                <a
-                  href={r.downloadUrl}
-                  className="button button-primary"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Download {r.platform}
-                </a>
-              ) : (
-                <button className="button button-primary" disabled>
-                  Download {r.platform}
-                </button>
-              )}
+              <a
+                href={r.downloadUrl}
+                className="button button-primary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Download Android APK
+              </a>
             </article>
           ))}
-        </div>
-      )}
-      {configured === false && (
-        <div className="empty">
-          Configure the Supabase backend and apply the migrations in{' '}
-          <code>supabase/migrations/</code> to see release information.
         </div>
       )}
     </div>

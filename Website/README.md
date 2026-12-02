@@ -16,12 +16,11 @@ For reproducible local setup, run `npm ci` from this directory. The batch script
 Copy `Website/.env.example` to `Website/.env` and add:
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
-- `VITE_RELEASE_SOURCE_URL` (optional; Downloads page metadata)
 
 Never commit real keys. Supabase service-role keys and Gemini secrets are server-side only.
 
 ## Database
-Apply `..\supabase\migrations\001_initial.sql` to your Supabase project. Authentication is email/password only: enable Email, signup, and email confirmation in Authentication > Providers (Google/other social providers disabled). Seed at least one administrator in `admin_roles` through the reviewed bootstrap flow.
+For a new Supabase project only, review and apply the repository migrations in order. Do not reapply old migrations to an already-configured live project. Authentication is email/password only: enable Email, signup, and email confirmation in Authentication > Providers (Google/other social providers disabled). Preserve existing administrator roles; bootstrap an administrator only through the reviewed owner-approved flow.
 
 ## Status
 Implemented and buildable. Live data requires Supabase configuration.

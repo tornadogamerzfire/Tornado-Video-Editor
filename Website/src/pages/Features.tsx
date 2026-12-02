@@ -1,51 +1,37 @@
 export default function Features() {
-  const shipped = [
+  const features = [
     {
-      title: 'Secure Supabase authentication',
-      body: 'Email/password sign-in with persistent sessions. Every privileged request is authorized server-side with your JWT.',
+      title: 'Local project workspace',
+      body: 'Create, reopen, rename, and manage projects on your Android device. Imported media stays in the local project workflow.',
     },
     {
-      title: 'Server-verified credit ledger',
-      body: 'Credits are tracked in an atomic ledger with idempotent transactions. The app only reads the authoritative balance — it never modifies credits locally.',
+      title: 'Prompt-guided edit plans',
+      body: 'Describe an edit in chat. The Android app sends the request to Gemini and validates the returned composition plan against the project assets.',
+    },
+    {
+      title: 'Preview and MP4 export',
+      body: 'Preview a completed render and export MP4 locally on Android. Rendering uses the device media pipeline and depends on available device resources.',
+    },
+    {
+      title: 'Account and credits',
+      body: 'Email/password sign-in, persistent sessions, and a server-managed credit balance. The client cannot change its own credit balance.',
     },
     {
       title: 'Optional rewarded ads',
-      body: 'Earn 10 credits per verified rewarded ad, up to 6 ads and 60 credits per day. Credits are granted only after Google\'s SSV callback is cryptographically verified by the backend.',
-    },
-    {
-      title: 'Android-first',
-      body: 'The Android app is the supported client. The website provides public information, authentication, downloads, and the admin dashboard — all sharing one Supabase backend.',
+      body: 'Rewarded-ad requests are optional and credits are granted only after server-side verification. Availability depends on backend configuration.',
     },
   ];
-  const roadmap = [
-    {
-      title: 'AI-powered planning',
-      body: 'Gemini interprets your prompt, inspects available assets, and produces an explicit composition plan. Model and cost configurable by administrators.',
-    },
-    {
-      title: 'Chat-based editing',
-      body: 'Revise with natural language: change the title, reorder clips, adjust timing, swap assets, change transitions or music volume.',
-    },
-    {
-      title: 'Local media pipeline & export',
-      body: 'Import media, preview the composition, and render MP4 locally. Native Android rendering is the current development focus.',
-    },
-  ];
+
   return (
     <div className="page features">
       <h1 className="section-title">Features</h1>
-      <h2>Available today</h2>
+      <p className="subtitle">
+        The Android source implements these editing and account workflows. Release
+        signing and device-by-device acceptance testing remain separate before
+        public distribution.
+      </p>
       <div className="feature-grid">
-        {shipped.map((f) => (
-          <article key={f.title} className="feature-card">
-            <h3>{f.title}</h3>
-            <p>{f.body}</p>
-          </article>
-        ))}
-      </div>
-      <h2>On the roadmap</h2>
-      <div className="feature-grid">
-        {roadmap.map((f) => (
+        {features.map((f) => (
           <article key={f.title} className="feature-card">
             <h3>{f.title}</h3>
             <p>{f.body}</p>

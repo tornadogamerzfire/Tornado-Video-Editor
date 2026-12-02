@@ -11,17 +11,17 @@ export default function Privacy() {
       </p>
       <h2>Third-party AI processing</h2>
       <p>
-        AI planning and voice generation use the Gemini API. If you supply a Gemini API key, your
-        prompts and asset metadata may be sent to Google for processing. Review Google's terms at
+        AI edit planning uses the Gemini API. When you request a plan, your prompt and relevant
+        asset metadata are sent to Google for processing. Review Google's terms at
         https://aistudio.google.com/apikey.
       </p>
       <h2>Accounts</h2>
       <p>
         Accounts use Supabase Auth with email and password. Passwords are handled by Supabase only
         and are never stored or logged by this product. Authentication emails (confirmation and
-        password reset) may be sent to your email address. You may request account deletion; profile
-        and linked metadata are removed per our data-retention rules. Local media on your device
-        remains your responsibility.
+        password reset) may be sent to your email address. Account deletion is not currently
+        self-service, and no private support contact is published. Do not include sensitive account
+        information in public issue reports. Local media on your device remains your responsibility.
       </p>
       <h2>Rewarded ads</h2>
       <p>

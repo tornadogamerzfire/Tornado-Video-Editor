@@ -34,6 +34,7 @@ export default function AdminAuditLogs() {
       <div className="toolbar">
         <input
           type="text"
+          aria-label="Filter audit logs by action"
           placeholder="Filter by action (e.g. suspend_user)"
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}

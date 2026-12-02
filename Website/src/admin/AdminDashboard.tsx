@@ -21,23 +21,23 @@ export default function AdminDashboard() {
       <div className="metric-grid">
         <div className="metric">
           <div className="metric-label">Total registered accounts</div>
-          <div className="metric-value">{stats?.totalAccounts ?? 0}</div>
+          <div className="metric-value">{stats?.totalAccounts ?? '—'}</div>
         </div>
         <div className="metric">
           <div className="metric-label">Registered devices</div>
-          <div className="metric-value">{stats?.totalDevices ?? 0}</div>
+          <div className="metric-value">{stats?.totalDevices ?? '—'}</div>
         </div>
         <div className="metric">
           <div className="metric-label">Recent releases</div>
-          <div className="metric-value">{stats?.recentReleases?.length ?? 0}</div>
+          <div className="metric-value">{stats?.recentReleases?.length ?? '—'}</div>
         </div>
         <div className="metric">
           <div className="metric-label">Active announcements</div>
-          <div className="metric-value">{stats?.announcements?.length ?? 0}</div>
+          <div className="metric-value">{stats?.announcements?.length ?? '—'}</div>
         </div>
         <div className="metric">
           <div className="metric-label">Configured AI models</div>
-          <div className="metric-value">{stats?.models?.length ?? 0}</div>
+          <div className="metric-value">{stats?.models?.length ?? '—'}</div>
         </div>
       </div>
       <div className="admin-note">
