@@ -3,9 +3,20 @@ import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function Navbar() {
-  const { isAuthenticated, signOut, user } = useAuth();
+  const { isAuthenticated, signOut, user, loading, authorization } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const closeMenu = () => setMenuOpen(false);
+
+  async function handleSignOut() {
+    setSignOutError(null);
+    try {
+      await signOut();
+      closeMenu();
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : 'Could not sign out.');
+    }
+  }
 
   const nav = [
     { to: '/', label: 'Home' },
@@ -54,16 +65,27 @@ export default function Navbar() {
               ))}
             </div>
             <div className="navbar-actions">
-              {!isAuthenticated ? (
-                <Link to="/sign-in" className="button button-primary" onClick={closeMenu}>Sign in</Link>
+              {loading ? (
+                <span className="nav-session-status" role="status">Checking session…</span>
+              ) : !isAuthenticated ? (
+                <>
+                  <Link to="/sign-in" className="button button-primary" onClick={closeMenu}>Sign in</Link>
+                  <Link to="/admin/login" className="button button-ghost admin-login-link" onClick={closeMenu}>Admin Login</Link>
+                </>
               ) : (
                 <>
                   <span className="user-chip" title={user?.email ?? undefined}>{user?.email}</span>
-                  <Link to="/account" className="button button-ghost" onClick={closeMenu}>Account</Link>
-                  <button className="button button-ghost" onClick={signOut}>Sign out</button>
+                  {authorization === 'admin' && (
+                    <Link to="/admin/dashboard" className="button button-ghost" onClick={closeMenu}>Admin Dashboard</Link>
+                  )}
+                  {(authorization === 'admin' || authorization === 'user') && (
+                    <Link to="/account" className="button button-ghost" onClick={closeMenu}>Account</Link>
+                  )}
+                  <button className="button button-ghost" onClick={() => void handleSignOut()}>Sign out</button>
                 </>
               )}
             </div>
+            {signOutError && <p className="navbar-error" role="alert">{signOutError}</p>}
           </div>
         </div>
       </nav>

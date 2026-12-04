@@ -1,4 +1,5 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
+import { adminErrorResponse } from '../_shared/utils.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -72,7 +73,7 @@ serve(async (req: Request) => {
     }
 
     return errorResponse('Method not allowed', 405);
-  } catch {
-    return errorResponse('Administrator user operation could not be completed', 500);
+  } catch (error) {
+    return adminErrorResponse(error, 'Administrator user operation could not be completed');
   }
 });

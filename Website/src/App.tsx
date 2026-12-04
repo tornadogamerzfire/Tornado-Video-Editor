@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { AuthProvider } from '@/hooks/AuthProvider';
 import Layout from '@/components/Layout';
 import AdminLayout from '@/admin/AdminLayout';
 
@@ -29,9 +30,41 @@ import AdminAuditLogs from '@/admin/AdminAuditLogs';
 
 function requireAuth(Component: React.ComponentType<any>) {
   return function Protected(props: any) {
-    const { user, isAuthenticated, loading } = useAuth();
-    if (loading) return <div>Loading…</div>;
+    const {
+      user, isAuthenticated, loading, authorization, authorizationError,
+      initializationError, refreshSession, refreshAuthorization,
+    } = useAuth();
+    if (loading) return <div className="admin-loading" role="status">Restoring your session…</div>;
+    if (initializationError) {
+      return (
+        <div className="admin-unauthorized" role="alert">
+          <h2>Session could not be restored</h2>
+          <p>{initializationError}</p>
+          <button className="button button-primary" onClick={() => void refreshSession()}>Retry</button>
+        </div>
+      );
+    }
     if (!isAuthenticated) return <Navigate to="/sign-in" replace />;
+    if (authorization === 'checking' || authorization === 'unknown') {
+      return <div className="admin-loading" role="status">Verifying account access…</div>;
+    }
+    if (authorization === 'error') {
+      return (
+        <div className="admin-unauthorized" role="alert">
+          <h2>Account access could not be verified</h2>
+          <p>{authorizationError}</p>
+          <button className="button button-primary" onClick={() => void refreshAuthorization()}>Retry</button>
+        </div>
+      );
+    }
+    if (authorization === 'suspended') {
+      return (
+        <div className="admin-unauthorized" role="alert">
+          <h2>Account suspended</h2>
+          <p>Account access is currently unavailable. Contact support for assistance.</p>
+        </div>
+      );
+    }
     return <Component {...props} user={user} />;
   };
 }
@@ -40,21 +73,56 @@ const AccountProtected = requireAuth(Account);
 
 /**
  * Authentication gate for the admin routes. Actual administrator
- * authorization is verified by AdminLayout through the admin-dashboard Edge
- * Function, and every admin action is also authorized server-side by Supabase
- * RLS + Edge Functions.
+ * authorization is resolved in AuthProvider using the trusted admin-dashboard
+ * Edge Function; each privileged action is independently authorized server-side.
  */
 function AdminGate({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, loading } = useAuth();
-  if (loading) return <div>Loading admin…</div>;
-  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
+  const { isAuthenticated, loading, initializationError, authorization, authorizationError, refreshSession, refreshAuthorization } = useAuth();
+  const location = useLocation();
+  if (loading) return <div className="admin-loading" role="status">Restoring your session…</div>;
+  if (initializationError) {
+    return (
+      <div className="admin-unauthorized" role="alert">
+        <h2>Session could not be restored</h2>
+        <p>{initializationError}</p>
+        <button className="button button-primary" onClick={() => void refreshSession()}>Retry</button>
+      </div>
+    );
+  }
+  if (!isAuthenticated) {
+    return <Navigate to="/admin/login" replace state={{ from: location }} />;
+  }
+  if (authorization === 'checking' || authorization === 'unknown') {
+    return <div className="admin-loading" role="status">Verifying administrator access…</div>;
+  }
+  if (authorization === 'error') {
+    return (
+      <div className="admin-unauthorized" role="alert">
+        <h2>Administrator access could not be verified</h2>
+        <p>{authorizationError}</p>
+        <button className="button button-primary" onClick={() => void refreshAuthorization()}>Retry</button>
+      </div>
+    );
+  }
+  if (authorization !== 'admin') {
+    return (
+      <div className="admin-unauthorized" role="alert">
+        <h2>{authorization === 'suspended' ? 'Account suspended' : 'Administrator access required'}</h2>
+        <p>{authorization === 'suspended'
+          ? 'Account access is currently unavailable. Contact support for assistance.'
+          : 'This account does not have administrator permissions.'}</p>
+        {authorization !== 'suspended' && <Link to="/account" className="button button-ghost">Go to Account</Link>}
+      </div>
+    );
+  }
   return <>{children}</>;
 }
 
 export default function App() {
   return (
-    <Layout>
-      <Routes>
+    <AuthProvider>
+      <Layout>
+        <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/features" element={<Features />} />
         <Route path="/how-it-works" element={<HowItWorks />} />
@@ -89,7 +157,8 @@ export default function App() {
           <Route path="announcements" element={<AdminAnnouncements />} />
           <Route path="audit" element={<AdminAuditLogs />} />
         </Route>
-      </Routes>
-    </Layout>
+        </Routes>
+      </Layout>
+    </AuthProvider>
   );
 }

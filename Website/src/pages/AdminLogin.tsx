@@ -1,17 +1,34 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { fetchAdminStats } from '@/admin/adminApi';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { normalizeEmail, validateLoginFields } from '@/lib/authValidation';
 
 export default function AdminLogin() {
-  const { signInWithPassword, configured } = useAuth();
+  const {
+    signInWithPassword, configured, authorization, authorizationError,
+    refreshAuthorization, user, loading,
+  } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const getAdminDestination = useCallback(() => {
+    const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+    return from?.startsWith('/admin/') && from !== '/admin/login' ? from : '/admin/dashboard';
+  }, [location.state]);
+
+  useEffect(() => {
+    if (loading || !user) return;
+    if (authorization === 'admin') navigate(getAdminDestination(), { replace: true });
+    if (authorization === 'user') setError('This account does not have administrator permissions.');
+    if (authorization === 'suspended') setError('This account is suspended. Contact support for assistance.');
+    if (authorization === 'error') setError(authorizationError ?? 'Administrator access could not be verified. Retry the check.');
+  }, [authorization, authorizationError, getAdminDestination, loading, navigate, user]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -24,9 +41,16 @@ export default function AdminLogin() {
 
     setBusy(true);
     try {
-      await signInWithPassword(normalizeEmail(email), password);
-      await fetchAdminStats();
-      navigate('/admin/dashboard', { replace: true });
+      const { authorization: access } = await signInWithPassword(normalizeEmail(email), password);
+      if (access === 'admin') {
+        navigate(getAdminDestination(), { replace: true });
+      } else if (access === 'user') {
+        setError('This account does not have administrator permissions. You can continue to your account.');
+      } else if (access === 'suspended') {
+        setError('This account is suspended. Contact support for assistance.');
+      } else {
+        setError(authorizationError ?? 'Administrator access could not be verified. Retry the check.');
+      }
     } catch (err) {
       setError(err instanceof Error
         ? err.message.includes('Invalid login credentials')
@@ -39,6 +63,22 @@ export default function AdminLogin() {
       setBusy(false);
     }
   }
+
+  async function retryAccessCheck() {
+    setError(null);
+    setRetrying(true);
+    try {
+      const access = await refreshAuthorization();
+      if (access === 'admin') navigate(getAdminDestination(), { replace: true });
+      else if (access === 'user') setError('This account does not have administrator permissions. You can continue to your account.');
+      else if (access === 'suspended') setError('This account is suspended. Contact support for assistance.');
+      else setError(authorizationError ?? 'Administrator access could not be verified. Retry the check.');
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  const sessionCheckPending = Boolean(user) && (authorization === 'checking' || authorization === 'unknown');
 
   return (
     <main className="page sign-in admin-login">
@@ -61,7 +101,7 @@ export default function AdminLogin() {
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              disabled={!configured || busy}
+              disabled={!configured || busy || Boolean(user)}
               required
             />
           </label>
@@ -73,7 +113,7 @@ export default function AdminLogin() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                disabled={!configured || busy}
+                disabled={!configured || busy || Boolean(user)}
                 required
               />
               <button
@@ -82,17 +122,25 @@ export default function AdminLogin() {
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((visible) => !visible)}
+                disabled={Boolean(user)}
               >
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </span>
           </label>
-          <button type="submit" className="button button-primary" disabled={!configured || busy}>
-            {busy ? 'Verifying access…' : 'Sign In'}
+          <button type="submit" className="button button-primary" disabled={!configured || busy || retrying || Boolean(user)}>
+            {busy ? 'Verifying access…' : sessionCheckPending ? 'Checking session…' : 'Sign In'}
           </button>
         </form>
+        {sessionCheckPending && <p role="status">Verifying administrator access…</p>}
         {error && <p className="error-banner" role="alert">{error}</p>}
+        {authorization === 'error' && user && (
+          <button type="button" className="button button-ghost" onClick={retryAccessCheck} disabled={retrying}>
+            {retrying ? 'Checking access…' : 'Retry access check'}
+          </button>
+        )}
         <div className="auth-links">
+          {authorization === 'user' && <Link to="/account" className="auth-link">Go to Account</Link>}
           <Link to="/forgot-password" className="auth-link">Forgot password?</Link>
           <Link to="/" className="auth-link">Return to Website</Link>
         </div>

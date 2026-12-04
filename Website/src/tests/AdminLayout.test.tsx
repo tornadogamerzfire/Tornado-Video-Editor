@@ -3,10 +3,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AdminLayout from '@/admin/AdminLayout';
-import { fetchAdminStats } from '@/admin/adminApi';
 
 const auth = vi.hoisted(() => ({
   signOut: vi.fn(),
+  refreshAuthorization: vi.fn(),
+  authorization: 'admin' as string,
+  authorizationError: null as string | null,
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -14,23 +16,22 @@ vi.mock('@/hooks/useAuth', () => ({
     isAuthenticated: true,
     loading: false,
     signOut: auth.signOut,
+    authorization: auth.authorization,
+    authorizationError: auth.authorizationError,
+    refreshAuthorization: auth.refreshAuthorization,
   }),
 }));
 
-vi.mock('@/admin/adminApi', () => ({
-  fetchAdminStats: vi.fn(),
-}));
-
-const mockedFetchAdminStats = vi.mocked(fetchAdminStats);
-
 describe('AdminLayout', () => {
   beforeEach(() => {
-    mockedFetchAdminStats.mockReset();
     auth.signOut.mockReset();
+    auth.refreshAuthorization.mockReset();
+    auth.authorization = 'admin';
+    auth.authorizationError = null;
   });
 
-  it('does not render admin content before server authorization resolves', () => {
-    mockedFetchAdminStats.mockReturnValue(new Promise(() => undefined));
+  it('does not render admin content while authorization is unresolved', () => {
+    auth.authorization = 'checking';
     render(
       <MemoryRouter>
         <AdminLayout><div>Protected admin content</div></AdminLayout>
@@ -40,42 +41,33 @@ describe('AdminLayout', () => {
     expect(screen.queryByText('Protected admin content')).not.toBeInTheDocument();
   });
 
-  it('renders admin content after the server confirms the administrator role', async () => {
-    mockedFetchAdminStats.mockResolvedValue({
-      totalAccounts: 0,
-      totalDevices: 0,
-      recentReleases: [],
-      announcements: [],
-      models: [],
-    });
+  it('renders admin content after the trusted role check confirms access', () => {
+    auth.authorization = 'admin';
     render(
       <MemoryRouter>
         <AdminLayout><div>Protected admin content</div></AdminLayout>
       </MemoryRouter>,
     );
-    expect(await screen.findByText('Protected admin content')).toBeInTheDocument();
+    expect(screen.getByText('Protected admin content')).toBeInTheDocument();
   });
 
-  it('shows an access-denied state when server authorization fails', async () => {
-    mockedFetchAdminStats.mockRejectedValue(new Error('Administrator authorization required'));
+  it('shows a retryable error instead of treating a backend failure as access denial', async () => {
+    auth.authorization = 'error';
+    auth.authorizationError = 'Authorization service unavailable';
     render(
       <MemoryRouter>
         <AdminLayout><div>Protected admin content</div></AdminLayout>
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/Administrator access required/i)).toBeInTheDocument();
+    expect(screen.getByText(/Administrator access could not be verified/i)).toBeInTheDocument();
+    expect(screen.getByText(/Authorization service unavailable/i)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
+    expect(auth.refreshAuthorization).toHaveBeenCalledOnce();
     expect(screen.queryByText('Protected admin content')).not.toBeInTheDocument();
   });
 
   it('calls the shared Supabase sign-out handler from the admin navigation', async () => {
     const user = userEvent.setup();
-    mockedFetchAdminStats.mockResolvedValue({
-      totalAccounts: 0,
-      totalDevices: 0,
-      recentReleases: [],
-      announcements: [],
-      models: [],
-    });
     render(
       <MemoryRouter>
         <AdminLayout><div>Protected admin content</div></AdminLayout>
@@ -84,5 +76,16 @@ describe('AdminLayout', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(auth.signOut).toHaveBeenCalledOnce();
+  });
+
+  it('denies a normal account without calling the dashboard endpoint', () => {
+    auth.authorization = 'user';
+    render(
+      <MemoryRouter>
+        <AdminLayout><div>Protected admin content</div></AdminLayout>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/does not have administrator permissions/i)).toBeInTheDocument();
+    expect(screen.queryByText('Protected admin content')).not.toBeInTheDocument();
   });
 });

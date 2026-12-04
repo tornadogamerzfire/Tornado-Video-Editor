@@ -155,6 +155,25 @@ export function errorResponse(message: string, status = 400): Response {
   return json({ error: message }, status);
 }
 
+export function adminErrorResponse(error: unknown, fallbackMessage: string): Response {
+  const message = error instanceof Error ? error.message : '';
+  if (
+    message === 'Missing or invalid Authorization header' ||
+    message === 'Authentication failed' ||
+    message.startsWith('Authentication failed:')
+  ) {
+    return errorResponse('Authentication failed', 401);
+  }
+  if (
+    message === 'Account is suspended' ||
+    message === 'Account unavailable' ||
+    message === 'Administrator authorization required'
+  ) {
+    return errorResponse(message, 403);
+  }
+  return errorResponse(fallbackMessage, 500);
+}
+
 export type CreditMutationResult = {
   success: boolean;
   idempotent?: boolean;

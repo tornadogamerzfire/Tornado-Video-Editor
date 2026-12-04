@@ -249,12 +249,15 @@ export default function AdminReleases() {
           />
         </label>
         <label>
-          Minimum supported version (optional)
+          Minimum supported app version (optional)
           <input
             value={newRelease.minSupportedVersion}
             onChange={(e) => setNewRelease({ ...newRelease, minSupportedVersion: e.target.value })}
           />
         </label>
+        <p className="admin-note release-notes-field">
+          This field is the minimum app version, not the Android OS requirement. The OS minimum comes from the APK metadata.
+        </p>
         <label className="release-notes-field">
           Release notes (optional)
           <textarea

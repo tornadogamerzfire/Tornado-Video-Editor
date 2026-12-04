@@ -1,4 +1,5 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
+import { adminErrorResponse } from '../_shared/utils.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -74,7 +75,7 @@ serve(async (req: Request) => {
       return json({ success: true, idempotent: Boolean(result.idempotent), transactionId: result.transactionId, balanceAfter: result.balanceAfter });
     }
     return errorResponse('Method not allowed', 405);
-  } catch {
-    return errorResponse('Credit transaction request could not be completed', 500);
+  } catch (error) {
+    return adminErrorResponse(error, 'Credit transaction request could not be completed');
   }
 });

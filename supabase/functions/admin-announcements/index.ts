@@ -1,4 +1,5 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
+import { adminErrorResponse } from '../_shared/utils.ts';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'GET, POST, PUT, OPTIONS'};
 const ALLOWED_TARGET_PLATFORMS = ['android', 'all', null] as const;
 serve(async(req:Request)=>{
@@ -34,5 +35,5 @@ serve(async(req:Request)=>{
    return json({success:true,announcement:data});
   }
   return errorResponse('Method not allowed',405);
- }catch{return errorResponse('Administrator announcement operation could not be completed',500);}
+ }catch(error){return adminErrorResponse(error,'Administrator announcement operation could not be completed');}
 });

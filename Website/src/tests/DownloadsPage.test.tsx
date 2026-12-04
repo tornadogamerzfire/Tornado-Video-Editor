@@ -87,6 +87,7 @@ describe('Downloads page configuration states', () => {
 
     render(<Downloads />);
 
-    expect(await screen.findByText(/No complete published Android releases/i)).toBeInTheDocument();
+    expect(await screen.findByText(/No complete Android release has been published through release management/i)).toBeInTheDocument();
+    expect(screen.queryByText(/unsigned build artifacts/i)).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
+import { adminErrorResponse } from '../_shared/utils.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -16,7 +17,11 @@ serve(async (req: Request) => {
   try {
     const { adminClient, requireAdmin, json, errorResponse } = await import('../_shared/utils.ts');
     const sb = adminClient();
-    await requireAdmin(req, sb);
+    try {
+      await requireAdmin(req, sb);
+    } catch (error) {
+      return adminErrorResponse(error, 'Administrator authorization could not be verified');
+    }
     const now = new Date().toISOString();
     const [profiles, devices, releases, announcements, models] = await Promise.all([
       sb.from('profiles').select('id', { count: 'exact', head: true }),
@@ -35,7 +40,7 @@ serve(async (req: Request) => {
       announcements: announcements.data ?? [],
       models: models.data ?? [],
     });
-  } catch {
-    return errorResponse('Administrator dashboard authorization or data request failed', 403);
+  } catch (error) {
+    return adminErrorResponse(error, 'Dashboard data request failed');
   }
 });

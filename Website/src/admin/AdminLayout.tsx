@@ -1,47 +1,48 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useEffect, useState } from 'react';
-import { fetchAdminStats } from '@/admin/adminApi';
+import { useState } from 'react';
 
 export default function AdminLayout({ children }: { children?: React.ReactNode }) {
-  const { isAuthenticated, loading, signOut } = useAuth();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [adminError, setAdminError] = useState<string | null>(null);
-  const navigate = useNavigate();
+  const { isAuthenticated, loading, signOut, authorization, authorizationError, refreshAuthorization } = useAuth();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/admin/login', { replace: true });
-      return;
+  async function handleSignOut() {
+    setSignOutError(null);
+    try {
+      await signOut();
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : 'Could not sign out.');
     }
-    // The dashboard Edge Function checks the authenticated user against
-    // admin_roles using the server-side service-role client.
-    const checkAdmin = async () => {
-      try {
-        await fetchAdminStats();
-        setIsAdmin(true);
-      } catch (err) {
-        setIsAdmin(false);
-        setAdminError(err instanceof Error ? err.message : 'Admin authorization failed');
-      }
-    };
-    checkAdmin();
-  }, [isAuthenticated, navigate]);
+  }
 
   if (loading) return <div className="admin-loading">Loading admin…</div>;
   if (!isAuthenticated) return <div className="admin-unauthorized"><Link to="/admin/login">Admin Login</Link></div>;
-  // Do not render the admin navigation or child routes until the server-side
-  // authorization check has completed. This avoids flashing admin UI to a
-  // signed-in non-administrator; every action is still denied server-side.
-  if (isAdmin === null) return <div className="admin-loading">Verifying administrator access…</div>;
-  if (isAdmin === false)
+  if (authorization === 'checking' || authorization === 'unknown') {
+    return <div className="admin-loading" role="status">Verifying administrator access…</div>;
+  }
+  if (authorization === 'error') {
     return (
-      <div className="admin-unauthorized">
-        <h2>Administrator access required</h2>
-        <p>{adminError}</p>
+      <div className="admin-unauthorized" role="alert">
+        <h2>Administrator access could not be verified</h2>
+        <p>{authorizationError}</p>
+        <button className="button button-primary" onClick={() => void refreshAuthorization()}>Retry</button>
         <Link to="/" className="button button-ghost">Return to Website</Link>
       </div>
     );
+  }
+  if (authorization !== 'admin') {
+    return (
+      <div className="admin-unauthorized" role="alert">
+        <h2>{authorization === 'suspended' ? 'Account suspended' : 'Administrator access required'}</h2>
+        <p>{authorization === 'suspended'
+          ? 'Account access is currently unavailable. Contact support for assistance.'
+          : 'This account does not have administrator permissions.'}</p>
+        <Link to={authorization === 'suspended' ? '/' : '/account'} className="button button-ghost">
+          {authorization === 'suspended' ? 'Return to Website' : 'Go to Account'}
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="admin">
@@ -53,9 +54,13 @@ export default function AdminLayout({ children }: { children?: React.ReactNode }
         <NavLink to="/admin/releases" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Releases</NavLink>
         <NavLink to="/admin/announcements" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Announcements</NavLink>
         <NavLink to="/admin/audit" className={({ isActive }) => isActive ? 'admin-nav-link active' : 'admin-nav-link'}>Audit logs</NavLink>
-        <button className="admin-nav-signout" onClick={signOut}>Sign out</button>
+        <Link to="/account" className="admin-nav-link">Account</Link>
+        <button className="admin-nav-signout" onClick={() => void handleSignOut()}>Sign out</button>
       </nav>
-      <main className="admin-body">{children ?? <Outlet />}</main>
+      <main className="admin-body">
+        {signOutError && <p className="error-banner" role="alert">{signOutError}</p>}
+        {children ?? <Outlet />}
+      </main>
     </div>
   );
 }

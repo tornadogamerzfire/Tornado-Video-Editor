@@ -5,20 +5,64 @@ const functionsOverride = import.meta.env.VITE_FUNCTIONS_BASE_URL;
 const FUNCTIONS_BASE = ((functionsOverride && functionsOverride !== 'REPLACE_LOCALLY') ? functionsOverride : SUPABASE_URL).replace(/\/+$/, '');
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '';
 
+export class FunctionRequestError extends Error {
+  constructor(message: string, readonly status: number, readonly functionName: string) {
+    super(message);
+    this.name = 'FunctionRequestError';
+  }
+}
+
 async function functionRequest<T>(functionName: string, init: RequestInit = {}): Promise<T> {
   const sb = getSupabaseClient();
   if (!sb || !FUNCTIONS_BASE) throw new Error('Supabase is not configured');
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session?.access_token) throw new Error('Please sign in to continue');
+  const { data: { session }, error: sessionError } = await sb.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session?.access_token) throw new FunctionRequestError('Please sign in to continue.', 401, functionName);
   if (!PUBLISHABLE_KEY || PUBLISHABLE_KEY === 'REPLACE_LOCALLY') {
     throw new Error('Supabase publishable key is not configured');
   }
 
-  const headers = new Headers(init.headers);
-  headers.set('Content-Type', 'application/json');
-  headers.set('Authorization', `Bearer ${session.access_token}`);
-  headers.set('apikey', PUBLISHABLE_KEY);
-  const response = await fetch(`${FUNCTIONS_BASE}/functions/v1/${functionName}`, { ...init, headers });
+  const send = async (accessToken: string) => {
+    const headers = new Headers(init.headers);
+    if (init.body !== undefined && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    headers.set('Authorization', `Bearer ${accessToken}`);
+    headers.set('apikey', PUBLISHABLE_KEY);
+    try {
+      return await fetch(`${FUNCTIONS_BASE}/functions/v1/${functionName}`, { ...init, headers });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Network request failed.';
+      throw new FunctionRequestError(`Could not reach the ${functionName} service: ${message}`, 0, functionName);
+    }
+  };
+
+  let response = await send(session.access_token);
+  if (response.status === 401) {
+    const { data, error } = await sb.auth.refreshSession();
+    if (error || !data.session?.access_token) {
+      const { error: signOutError } = await sb.auth.signOut({ scope: 'local' });
+      if (signOutError) {
+        throw new FunctionRequestError(
+          `Your session expired and could not be cleared: ${signOutError.message}`,
+          401,
+          functionName,
+        );
+      }
+      throw new FunctionRequestError('Your session expired. Please sign in again.', 401, functionName);
+    }
+    response = await send(data.session.access_token);
+    if (response.status === 401) {
+      const { error: signOutError } = await sb.auth.signOut({ scope: 'local' });
+      if (signOutError) {
+        throw new FunctionRequestError(
+          `Your session is no longer accepted and could not be cleared: ${signOutError.message}`,
+          401,
+          functionName,
+        );
+      }
+      throw new FunctionRequestError('Your session is no longer accepted. Please sign in again.', 401, functionName);
+    }
+  }
+
   if (!response.ok) {
     let detail = '';
     try {
@@ -27,7 +71,7 @@ async function functionRequest<T>(functionName: string, init: RequestInit = {}):
     } catch {
       detail = response.statusText;
     }
-    throw new Error(detail || `Request failed (${response.status})`);
+    throw new FunctionRequestError(detail || `Request failed (${response.status})`, response.status, functionName);
   }
   return response.json() as Promise<T>;
 }

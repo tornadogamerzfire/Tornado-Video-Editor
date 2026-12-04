@@ -142,8 +142,8 @@ export default function Downloads() {
       {configured && !error && loading && <div className="loading">Loading releases…</div>}
       {configured && !error && !loading && releases.length === 0 && (
         <div className="empty">
-          No complete published Android releases are available yet. We do not
-          offer local, debug, or unsigned build artifacts for public download.
+          No complete Android release has been published through release management yet.
+          Download links will appear here after an administrator verifies and publishes the release.
         </div>
       )}
       {configured && !error && !loading && releases.length > 0 && (
