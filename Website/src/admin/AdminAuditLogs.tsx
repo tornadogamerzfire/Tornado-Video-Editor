@@ -69,7 +69,7 @@ export default function AdminAuditLogs() {
         </tbody>
       </table>
       <div className="admin-note">
-        Audit events are written by the admin Edge Functions and are read-only here.
+        Audit entries are read-only to preserve record integrity.
         Only assigned administrators can access this page.
       </div>
     </div>

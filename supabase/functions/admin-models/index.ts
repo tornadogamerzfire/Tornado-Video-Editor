@@ -1,8 +1,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
+import { isModelIdConflict, validateModelFields } from './modelValidation.ts';
 
 const MAX_BODY_BYTES = 32 * 1024;
-const CAPABILITIES = new Set(['text', 'tts']);
-const MODEL_ID_RE = /^[a-z0-9][a-z0-9._-]{1,100}$/;
 
 async function readJsonBody(req: Request): Promise<Record<string, unknown>> {
   const contentLength = Number(req.headers.get('content-length') ?? '0');
@@ -20,33 +19,13 @@ async function readJsonBody(req: Request): Promise<Record<string, unknown>> {
   return value as Record<string, unknown>;
 }
 
-function validateModelFields(value: Record<string, unknown>, creating: boolean): string | null {
-  if (creating || 'name' in value) {
-    if (typeof value.name !== 'string' || value.name.trim().length < 1 || value.name.trim().length > 120) return 'name must be 1-120 characters';
-  }
-  const modelId = value.modelId ?? value.model_id;
-  if (creating || modelId !== undefined) {
-    if (typeof modelId !== 'string' || !MODEL_ID_RE.test(modelId)) return 'modelId must be a valid model identifier';
-  }
-  const capability = value.capability;
-  if (capability !== undefined && (typeof capability !== 'string' || !CAPABILITIES.has(capability))) return 'capability must be text or tts';
-  const thinking = value.thinking;
-  if (thinking !== undefined && typeof thinking !== 'boolean') return 'thinking must be a boolean';
-  const creditCost = value.creditCost ?? value.credit_cost;
-  if (creditCost !== undefined && (!Number.isSafeInteger(creditCost) || (creditCost as number) < 1 || (creditCost as number) > 1000)) return 'creditCost must be an integer between 1 and 1000';
-  const enabled = value.enabled;
-  if (enabled !== undefined && typeof enabled !== 'boolean') return 'enabled must be a boolean';
-  const fallback = value.fallbackModelId ?? value.fallback_model_id;
-  if (fallback !== undefined && fallback !== null && (typeof fallback !== 'string' || !MODEL_ID_RE.test(fallback))) return 'fallbackModelId must be null or a valid model identifier';
-  return null;
-}
-
 function safeErrorResponse(err: unknown, errorResponse: (message: string, status?: number) => Response): Response {
   const message = err instanceof Error ? err.message : '';
   if (message === 'Request body too large') return errorResponse(message, 413);
   if (message === 'Expected a JSON object' || err instanceof SyntaxError) return errorResponse('Invalid JSON request body', 400);
   if (message.startsWith('Missing or invalid Authorization') || message.startsWith('Authentication failed')) return errorResponse('Authentication required', 401);
   if (message.includes('authorization required') || message.includes('suspended')) return errorResponse('Access denied', 403);
+  if (isModelIdConflict((err as { code?: unknown } | null) ?? null)) return errorResponse('A model with this identifier already exists.', 409);
   // Never expose database/provider/internal exception text to clients.
   return errorResponse('Request failed. Check server logs using the request timestamp.', 500);
 }
@@ -82,9 +61,17 @@ serve(async (req: Request) => {
       const body = await readJsonBody(req);
       const validationError = validateModelFields(body, true);
       if (validationError) return errorResponse(validationError, 400);
-      const {
-        name, modelId, capability, thinking, creditCost, enabled, fallbackModelId,
-      } = body;
+      const { name, capability, thinking, enabled } = body;
+      const modelId = 'modelId' in body ? body.modelId : body.model_id;
+      const creditCost = 'creditCost' in body ? body.creditCost : body.credit_cost;
+      const fallbackModelId = 'fallbackModelId' in body ? body.fallbackModelId : body.fallback_model_id;
+      const { data: existingModel, error: existingModelError } = await sb
+        .from('ai_model_configs')
+        .select('id')
+        .eq('model_id', modelId as string)
+        .maybeSingle();
+      if (existingModelError) throw existingModelError;
+      if (existingModel) return errorResponse('A model with this identifier already exists.', 409);
       const { data, error } = await sb
         .from('ai_model_configs')
         .insert({
@@ -100,15 +87,19 @@ serve(async (req: Request) => {
         })
         .select()
         .maybeSingle();
-      if (error) throw error;
+      if (error) {
+        if (isModelIdConflict(error)) return errorResponse('A model with this identifier already exists.', 409);
+        throw error;
+      }
 
-      await sb.from('admin_audit_logs').insert({
+      const { error: auditError } = await sb.from('admin_audit_logs').insert({
         admin_user_id: adminUserId,
         action: 'create_model',
         target_table: 'ai_model_configs',
         target_id: data.id as any,
         after_value: { name, modelId, enabled },
       });
+      if (auditError) return json({ success: true, model: data, auditWarning: true });
 
       return json({ success: true, model: data });
     }
@@ -121,14 +112,30 @@ serve(async (req: Request) => {
       }
       const validationError = validateModelFields(patch, false);
       if (validationError) return errorResponse(validationError, 400);
-      const { data: before } = await sb
+      const { data: before, error: readError } = await sb
         .from('ai_model_configs')
         .select('*')
         .eq('id', id)
         .maybeSingle();
+      if (readError) throw readError;
       if (!before) {
         return errorResponse('Model not found', 404);
       }
+      const resultingConfig = { ...before, ...patch };
+      if ('modelId' in patch) {
+        resultingConfig.model_id = patch.modelId;
+        delete resultingConfig.modelId;
+      }
+      if ('creditCost' in patch) {
+        resultingConfig.credit_cost = patch.creditCost;
+        delete resultingConfig.creditCost;
+      }
+      if ('fallbackModelId' in patch) {
+        resultingConfig.fallback_model_id = patch.fallbackModelId;
+        delete resultingConfig.fallbackModelId;
+      }
+      const configError = validateModelFields(resultingConfig, false);
+      if (configError) return errorResponse(configError, 400);
 
       const updateData: Record<string, unknown> = {};
       const allowed = [
@@ -144,6 +151,17 @@ serve(async (req: Request) => {
       if ('fallbackModelId' in patch) updateData['fallback_model_id'] = patch.fallbackModelId;
       if ('fallback_model_id' in patch) updateData['fallback_model_id'] = patch.fallback_model_id;
       if (Object.keys(updateData).length === 0) return errorResponse('No supported fields supplied', 400);
+      const requestedModelId = updateData['model_id'];
+      if (typeof requestedModelId === 'string' && requestedModelId !== before.model_id) {
+        const { data: conflictingModel, error: conflictCheckError } = await sb
+          .from('ai_model_configs')
+          .select('id')
+          .eq('model_id', requestedModelId)
+          .neq('id', id)
+          .maybeSingle();
+        if (conflictCheckError) throw conflictCheckError;
+        if (conflictingModel) return errorResponse('A model with this identifier already exists.', 409);
+      }
       updateData['version'] = (before as any).version + 1;
       updateData['updated_at'] = new Date().toISOString();
 
@@ -153,9 +171,13 @@ serve(async (req: Request) => {
         .eq('id', id)
         .select()
         .maybeSingle();
-      if (error) throw error;
+      if (error) {
+        if (isModelIdConflict(error)) return errorResponse('A model with this identifier already exists.', 409);
+        throw error;
+      }
+      if (!data) return errorResponse('Model update did not affect a row', 409);
 
-      await sb.from('admin_audit_logs').insert({
+      const { error: auditError } = await sb.from('admin_audit_logs').insert({
         admin_user_id: adminUserId,
         action: 'update_model',
         target_table: 'ai_model_configs',
@@ -163,6 +185,7 @@ serve(async (req: Request) => {
         before_value: before,
         after_value: data,
       });
+      if (auditError) return json({ success: true, model: data, auditWarning: true });
 
       return json({ success: true, model: data });
     }

@@ -57,10 +57,6 @@ export default function AdminDashboard() {
           <div className="metric-value">{stats?.models?.length ?? '—'}</div>
         </div>
       </div>
-      <div className="admin-note">
-        Metrics are genuine Supabase data. A historical login is not labeled as an active session.
-        Admin write operations require deployed Edge Functions (see Website/src/admin/adminApi.ts).
-      </div>
     </div>
   );
 }

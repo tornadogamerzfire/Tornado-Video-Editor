@@ -41,7 +41,7 @@ export default function AdminAnnouncements() {
       setNewAnnouncement({ title: '', message: '', targetPlatform: 'all' });
       loadAnnouncements();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Edge Function not deployed');
+      setError(err instanceof Error ? err.message : 'The announcement could not be saved.');
     }
   }
 
@@ -109,8 +109,7 @@ export default function AdminAnnouncements() {
       </table>
       <div className="admin-note">
         In-app announcement feed/banner is the first delivery channel. Push
-        notifications are not claimed unless the platform integration exists.
-        Create announcements via the admin-announcements Edge Function.
+        notifications are not sent unless the platform integration exists.
       </div>
     </div>
   );

@@ -385,9 +385,10 @@ input[type="checkbox"] { width: 1rem; min-height: 1rem; accent-color: var(--colo
 .admin { display: grid; grid-template-columns: 235px minmax(0, 1fr); align-items: start; gap: 1.4rem; width: min(100% - 2rem, 1480px); min-height: calc(100svh - 2rem); margin: 1rem auto; padding: 1rem; background: var(--color-surface-soft); border: 1px solid var(--color-border); border-radius: 1.2rem; }
 .admin-nav { display: flex; flex-direction: column; gap: 0.3rem; width: auto; padding: 0.75rem; border: 0; border-right: 1px solid var(--color-border); }
 .admin-nav-heading { padding: 0.45rem 0.65rem 0.8rem; color: var(--color-text-muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; }
-.admin-nav .admin-nav-link { display: block; padding: 0.7rem 0.75rem; border-radius: 0.65rem; color: var(--color-text-secondary); font-size: 0.88rem; }
+.admin-nav .admin-nav-link { display: block; padding: 0.72rem 0.8rem; border-radius: 0.65rem; color: var(--color-text-secondary); font-size: 0.88rem; line-height: 1.35; }
 .admin-nav .admin-nav-link:hover { background: var(--color-surface-elevated); color: var(--color-text); text-decoration: none; }
-.admin-nav .admin-nav-link.active { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)); color: #d5d2ff; }
+.admin-nav .admin-nav-link.active { background: color-mix(in srgb, var(--color-accent) 28%, var(--color-surface)); box-shadow: inset 3px 0 var(--color-accent); color: var(--color-text); font-weight: 650; }
+.admin-nav .admin-nav-link:focus-visible, .admin-nav-signout:focus-visible, .admin-table button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .admin-nav-signout { margin: auto 0 0; padding: 0.7rem 0.75rem !important; background: transparent !important; border: 1px solid var(--color-border) !important; color: var(--color-text-secondary) !important; text-align: left; }
 .admin-body { min-width: 0; padding: clamp(0.4rem, 1.5vw, 1.25rem); }
 .admin-panel { min-width: 0; padding: clamp(0.4rem, 1.4vw, 1rem); }
@@ -396,6 +397,13 @@ input[type="checkbox"] { width: 1rem; min-height: 1rem; accent-color: var(--colo
 .admin-panel .sub { max-width: 780px; margin: 0 0 1.4rem; color: var(--color-text-secondary); line-height: 1.7; }
 .model-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 1.7rem; padding: clamp(1rem, 2vw, 1.4rem); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 0.9rem; }
 .model-form > select, .model-form > input { min-width: 0; }
+.model-form-heading, .model-form-warning, .model-form-actions { grid-column: 1 / -1; }
+.model-form-heading { margin: 0; color: var(--color-text); font-size: 1rem; }
+.model-form-warning { margin: 0; }
+.release-bundle-loader { display: grid; justify-items: start; gap: 0.6rem; grid-column: 1 / -1; }
+.release-bundle-loader .admin-note { margin: 0; }
+.model-form-actions, .model-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.model-form-actions > .button { margin: 0; }
 .model-form .release-notes-field, .model-form .release-confirmation, .model-form > button { grid-column: 1 / -1; }
 .model-form .release-confirmation { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.9rem; background: var(--color-surface-elevated); border: 1px solid var(--color-border); border-radius: 0.7rem; line-height: 1.55; }
 .model-form .release-confirmation input { flex: 0 0 auto; margin-top: 0.2rem; }
@@ -453,6 +461,11 @@ input[type="checkbox"] { width: 1rem; min-height: 1rem; accent-color: var(--colo
   .home .feature-grid, .platform-grid, .release-grid { grid-template-columns: minmax(0, 1fr); }
   .account { grid-template-columns: minmax(0, 1fr); }
   .account > .section-title, .account > .success-banner, .account > .error-banner { grid-column: 1; }
+  .admin { width: calc(100% - 1rem); min-height: calc(100svh - 1rem); margin: 0.5rem auto; padding: 0.6rem; border-radius: 0.85rem; }
+  .admin-nav { gap: 0.2rem; }
+  .admin-nav .admin-nav-link { padding: 0.65rem 0.7rem; }
+  .model-form { grid-template-columns: minmax(0, 1fr); }
+  .model-form-heading, .model-form-warning, .model-form-actions { grid-column: 1; }
   .app-footer { grid-template-columns: minmax(0, 1fr); padding: 1.6rem 1rem; }
   .app-footer nav { grid-column: 1; grid-row: auto; justify-content: flex-start; }
   .app-footer small { grid-column: 1; }

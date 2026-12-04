@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchReleases, publishRelease, updateRelease } from '@/admin/adminApi';
+import { fetchBundledApkMetadata, type BundledApkMetadata } from '@/lib/bundledApk';
 
 type ReleaseStatus = 'draft' | 'staged' | 'published' | 'paused' | 'superseded';
 
@@ -42,7 +43,10 @@ export default function AdminReleases() {
   const [releases, setReleases] = useState<AdminRelease[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadingBundledMetadata, setLoadingBundledMetadata] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [bundledMetadata, setBundledMetadata] = useState<BundledApkMetadata | null>(null);
   const [editingReleaseId, setEditingReleaseId] = useState<string | null>(null);
   const [newRelease, setNewRelease] = useState({
     platform: 'android',
@@ -77,6 +81,7 @@ export default function AdminReleases() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
     const fileSizeBytes = Number(newRelease.fileSizeBytes);
     const complete = isCompleteRelease({
       download_url: newRelease.downloadUrl,
@@ -105,6 +110,7 @@ export default function AdminReleases() {
           min_supported_version: newRelease.minSupportedVersion || null,
         });
         setEditingReleaseId(null);
+        setSuccess('Release changes saved.');
       } else {
         await publishRelease({
           platform: newRelease.platform,
@@ -116,6 +122,7 @@ export default function AdminReleases() {
           checksumSha256: newRelease.checksumSha256 || undefined,
           minSupportedVersion: newRelease.minSupportedVersion || undefined,
         });
+        setSuccess('Release record created. Review its status before publishing.');
       }
       setNewRelease({
         platform: 'android',
@@ -139,6 +146,7 @@ export default function AdminReleases() {
   function handleEdit(release: AdminRelease) {
     setEditingReleaseId(release.id);
     setSignedReleaseConfirmed(false);
+    setSuccess(null);
     setNewRelease({
       platform: 'android',
       version: release.version,
@@ -155,6 +163,8 @@ export default function AdminReleases() {
   function handleCancelEdit() {
     setEditingReleaseId(null);
     setSignedReleaseConfirmed(false);
+    setBundledMetadata(null);
+    setSuccess(null);
     setNewRelease({
       platform: 'android',
       version: '',
@@ -169,14 +179,40 @@ export default function AdminReleases() {
 
   async function handleUpdate(id: string, patch: { status: ReleaseStatus }) {
     setError(null);
+    setSuccess(null);
     setSaving(true);
     try {
       await updateRelease(id, patch);
+      setSuccess(patch.status === 'published' ? 'Release published.' : 'Release paused.');
       await loadReleases();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update release');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function loadBundledMetadata() {
+    setError(null);
+    setSuccess(null);
+    setLoadingBundledMetadata(true);
+    try {
+      const metadata = await fetchBundledApkMetadata();
+      setBundledMetadata(metadata);
+      setNewRelease((current) => ({
+        ...current,
+        version: metadata.versionName,
+        status: 'draft',
+        downloadUrl: metadata.downloadUrl,
+        fileSizeBytes: String(metadata.fileSizeBytes),
+        checksumSha256: metadata.sha256,
+      }));
+      setSignedReleaseConfirmed(false);
+      setSuccess('Bundled APK metadata loaded. Review the details; the release remains a draft.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bundled APK metadata could not be loaded.');
+    } finally {
+      setLoadingBundledMetadata(false);
     }
   }
 
@@ -190,8 +226,26 @@ export default function AdminReleases() {
         appear on the public Downloads page.
       </p>
       {error && <div className="error-banner" role="alert">{error}</div>}
+      {success && <div className="success-banner" role="status">{success}</div>}
 
       <form className="model-form" onSubmit={handleCreate}>
+        {!editingReleaseId && (
+          <div className="release-bundle-loader">
+            <button
+              type="button"
+              className="button button-ghost"
+              onClick={() => void loadBundledMetadata()}
+              disabled={loadingBundledMetadata || saving}
+            >
+              {loadingBundledMetadata ? 'Loading metadata…' : 'Use bundled APK'}
+            </button>
+            {bundledMetadata && (
+              <p className="admin-note" role="status">
+                Verified bundle: {bundledMetadata.applicationId}, version {bundledMetadata.versionName} (code {bundledMetadata.versionCode}), Android API {bundledMetadata.minSdkVersion}+ (target {bundledMetadata.targetSdkVersion}).
+              </p>
+            )}
+          </div>
+        )}
         <label>
           Platform
           <select value={newRelease.platform} disabled>

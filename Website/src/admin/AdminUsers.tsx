@@ -31,7 +31,7 @@ export default function AdminUsers() {
       await suspendUser(userId, !currentlySuspended);
       loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Edge Function not deployed');
+      setError(err instanceof Error ? err.message : 'The user update could not be completed.');
     }
   }
 
@@ -82,9 +82,7 @@ export default function AdminUsers() {
         </tbody>
       </table>
       <div className="admin-note">
-        Suspension/reactivation is a privileged operation routed through the
-        admin-users Edge Function. Account deletion requires a separate
-        deletion workflow and is not implemented in this release.
+        Account deletion requires a separate deletion workflow and is not available here.
       </div>
     </div>
   );

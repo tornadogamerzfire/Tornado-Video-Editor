@@ -44,11 +44,14 @@ describe('AdminLayout', () => {
   it('renders admin content after the trusted role check confirms access', () => {
     auth.authorization = 'admin';
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/admin/models']}>
         <AdminLayout><div>Protected admin content</div></AdminLayout>
       </MemoryRouter>,
     );
     expect(screen.getByText('Protected admin content')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'AI models' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'AI models' })).toHaveClass('active');
+    expect(screen.getAllByRole('link').filter((link) => link.classList.contains('active'))).toHaveLength(1);
   });
 
   it('shows a retryable error instead of treating a backend failure as access denial', async () => {
